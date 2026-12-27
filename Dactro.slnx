@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Offline/Offline.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Dactro.Core/Dactro.Core.csproj" />
+    <Project Path="src/Dactro.S3/Dactro.S3.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Integration/Integration.csproj" />
+    <Project Path="tests/Unit/Unit.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,31 @@
+name: Build and test
+on:
+  push:
+    paths-ignore: ['docs/**', 'AGENTS.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', '.github/ISSUE_TEMPLATE/**', '.github/pull_request_template.md', 'THIRD_PARTY_NOTICES.md']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode -p:NuGetAuditMode=all
+      - run: dotnet format whitespace --no-restore --verify-no-changes
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet test -c Release --no-build
+      - run: dotnet run --project samples/Offline -c Release --no-build
+      - run: dotnet pack -c Release --no-build -o artifacts

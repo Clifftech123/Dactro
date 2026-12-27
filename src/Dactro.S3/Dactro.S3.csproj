@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Typed S3 uploads with native AWS SDK access for Dactro.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dactro.Core/Dactro.Core.csproj" />
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+</Project>
