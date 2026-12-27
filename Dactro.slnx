@@ -1,10 +1,21 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/Offline/Offline.csproj" />
+    <Project Path="samples/S3Upload/S3Upload.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Dactro.Cognito/Dactro.Cognito.csproj" />
     <Project Path="src/Dactro.Core/Dactro.Core.csproj" />
+    <Project Path="src/Dactro.DynamoDB/Dactro.DynamoDB.csproj" />
+    <Project Path="src/Dactro.EventBridge/Dactro.EventBridge.csproj" />
+    <Project Path="src/Dactro.Lambda/Dactro.Lambda.csproj" />
+    <Project Path="src/Dactro.ParameterStore/Dactro.ParameterStore.csproj" />
     <Project Path="src/Dactro.S3/Dactro.S3.csproj" />
+    <Project Path="src/Dactro.SecretsManager/Dactro.SecretsManager.csproj" />
+    <Project Path="src/Dactro.SES/Dactro.SES.csproj" />
+    <Project Path="src/Dactro.SNS/Dactro.SNS.csproj" />
+    <Project Path="src/Dactro.SQS/Dactro.SQS.csproj" />
+    <Project Path="src/Dactro/Dactro.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Integration/Integration.csproj" />

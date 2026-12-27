@@ -4,8 +4,19 @@ NuGet metadata from the development lockfiles. Check bundled licenses and notice
 
 | Package | Version | License or file | Used by |
 | --- | --- | --- | --- |
-| [AWSSDK.Core](https://www.nuget.org/packages/AWSSDK.Core/4.0.100.9) | 4.0.100.9 | Apache-2.0 | samples, src, tests |
-| [AWSSDK.S3](https://www.nuget.org/packages/AWSSDK.S3/4.0.101.6) | 4.0.101.6 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.CognitoIdentityProvider](https://www.nuget.org/packages/AWSSDK.CognitoIdentityProvider/4.1.101) | 4.1.101 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.Core](https://www.nuget.org/packages/AWSSDK.Core/4.1.100.2) | 4.1.100.2 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.Core](https://www.nuget.org/packages/AWSSDK.Core/4.1.100.3) | 4.1.100.3 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.DynamoDBv2](https://www.nuget.org/packages/AWSSDK.DynamoDBv2/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.EventBridge](https://www.nuget.org/packages/AWSSDK.EventBridge/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.Extensions.Numerics](https://www.nuget.org/packages/AWSSDK.Extensions.Numerics/4.1.100) | 4.1.100 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.Lambda](https://www.nuget.org/packages/AWSSDK.Lambda/4.1.101.1) | 4.1.101.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.S3](https://www.nuget.org/packages/AWSSDK.S3/4.1.100.2) | 4.1.100.2 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.SQS](https://www.nuget.org/packages/AWSSDK.SQS/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.SecretsManager](https://www.nuget.org/packages/AWSSDK.SecretsManager/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.SimpleEmailV2](https://www.nuget.org/packages/AWSSDK.SimpleEmailV2/4.1.101.1) | 4.1.101.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.SimpleNotificationService](https://www.nuget.org/packages/AWSSDK.SimpleNotificationService/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
+| [AWSSDK.SimpleSystemsManagement](https://www.nuget.org/packages/AWSSDK.SimpleSystemsManagement/4.1.100.1) | 4.1.100.1 | Apache-2.0 | samples, src, tests |
 | [Castle.Core](https://www.nuget.org/packages/Castle.Core/5.1.1) | 5.1.1 | Apache-2.0 | samples, tests |
 | [Microsoft.CodeCoverage](https://www.nuget.org/packages/Microsoft.CodeCoverage/17.14.1) | 17.14.1 | MIT | tests |
 | [Microsoft.Extensions.Configuration.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Abstractions/10.0.12) | 10.0.12 | MIT | src |
@@ -49,6 +60,7 @@ NuGet metadata from the development lockfiles. Check bundled licenses and notice
 | [Moq](https://www.nuget.org/packages/Moq/4.20.72) | 4.20.72 | BSD-3-Clause | samples, tests |
 | [Newtonsoft.Json](https://www.nuget.org/packages/Newtonsoft.Json/13.0.3) | 13.0.3 | MIT | tests |
 | [System.Diagnostics.EventLog](https://www.nuget.org/packages/System.Diagnostics.EventLog/10.0.15) | 10.0.15 | MIT | samples, tests |
+| [System.IO.Hashing](https://www.nuget.org/packages/System.IO.Hashing/11.0.0) | 11.0.0 | MIT | samples, src, tests |
 | [xunit.abstractions](https://www.nuget.org/packages/xunit.abstractions/2.0.3) | 2.0.3 | Review required | tests |
 | [xunit.analyzers](https://www.nuget.org/packages/xunit.analyzers/1.18.0) | 1.18.0 | Apache-2.0 | tests |
 | [xunit.assert](https://www.nuget.org/packages/xunit.assert/2.9.3) | 2.9.3 | Apache-2.0 | tests |

@@ -4,7 +4,7 @@ Independent MIT project • AWS only • no mandatory backend or subscription
 
 ## Package catalog
 
-Only Core and S3 have development builds. All IDs are provisional. A public NuGet flat-container lookup on 27 December 2026 returned no version index for these 14 names. Recheck ownership, reservation and publishing permissions before release.
+The full package, Core and ten AWS modules build locally. The table describes service goals beyond SDK registration. Testing and CLI packages remain planned. A public NuGet flat-container lookup on 27 December 2026 returned no version index for these 14 names. Recheck ownership, reservation and publishing permissions before release.
 
 | Package | First useful contract |
 | --- | --- |
@@ -25,9 +25,9 @@ Only Core and S3 have development builds. All IDs are provisional. A public NuGe
 
 ## Delivery order
 
-1. **Foundation.** Keep runtime dependencies small, options validated and native clients injectable. Demonstrate the same storage contract from console, ASP.NET Core, a worker and Lambda. Only the offline console sample exists today.
+1. **Foundation.** Keep runtime dependencies small, options validated and native clients injectable. Demonstrate the same storage contract from console, ASP.NET Core, a worker and Lambda. Offline console samples cover multiple registrations and the typed S3 helper.
 2. **Service slices.** Complete S3, then DynamoDB and SQS. For each operation test cancellation, pagination where relevant, partial responses, retry boundaries, permissions and idempotency. Add provider integration fixtures only after qualifying a local backend.
-3. **Local development.** Prototype `dactro init`, `dactro dev`, `dactro dashboard` and `dactro stop`. Check Docker readiness, platform compatibility, licenses, costs and service coverage per operation. Start only declared services and clean up only owned resources. Evaluate [AWS SAM local](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local.html) for Lambda. Maintain an explicit unsupported state.
+3. **Local development.** Implement `dactro init`, `dactro dev`, `dactro dashboard` and `dactro stop`. Check Docker readiness, platform compatibility, licenses, costs and service coverage per operation. Start only declared services and clean up only owned resources. Evaluate [AWS SAM local](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local.html) for Lambda. Maintain an explicit unsupported state.
 4. **Dashboard.** Show process status, dependency graph, logs, traces and metrics. Add S3 browsing and DynamoDB inspection with deliberate access controls. Require explicit confirmation before receiving SQS messages because inspection can change visibility and receive counts.
 5. **Service expansion.** Add modules in response to concrete examples. Compare [Powertools for AWS Lambda (.NET)](https://docs.powertools.aws.dev/lambda/dotnet/) before designing overlapping helpers. Consider Step Functions, Bedrock, KMS, CloudWatch and API Gateway later.
 6. **Preview.** Test a clean consumer from packed artifacts. Verify metadata, dependency licenses, public API compatibility, documentation and release provenance. Publish only with explicit maintainer approval.

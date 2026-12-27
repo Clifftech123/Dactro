@@ -3,7 +3,16 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="AWSSDK.S3" Version="4.0.101.6" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SQS" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.EventBridge" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.CognitoIdentityProvider" Version="4.1.101" />
+    <PackageVersion Include="AWSSDK.SimpleEmailV2" Version="4.1.101.1" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.SimpleSystemsManagement" Version="4.1.100.1" />
+    <PackageVersion Include="AWSSDK.Lambda" Version="4.1.101.1" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.12" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.12" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />

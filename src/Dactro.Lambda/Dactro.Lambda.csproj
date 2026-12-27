@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Dactro registration for the official AWS Lambda client.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dactro.Core/Dactro.Core.csproj" />
+    <PackageReference Include="AWSSDK.Lambda" />
+  </ItemGroup>
+</Project>

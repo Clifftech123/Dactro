@@ -11,7 +11,7 @@ public static class S3Registration
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Bind<T>(section);
-        builder.Services.TryAddSingleton<IAmazonS3>(_ => new AmazonS3Client());
+        builder.AddS3();
         builder.Services.TryAddSingleton<IS3Storage<T>, S3Storage<T>>();
         return builder;
     }

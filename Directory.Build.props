@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <Version>0.1.0-dev</Version>
+    <Version>0.1.0-alpha.1</Version>
     <Authors>Isaiah Clifford Opoku</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Clifftech123/Dactro</RepositoryUrl>

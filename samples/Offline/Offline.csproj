@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Moq" />
-    <ProjectReference Include="../../src/Dactro.S3/Dactro.S3.csproj" />
+    <ProjectReference Include="../../src/Dactro/Dactro.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 </Project>

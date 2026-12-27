@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Community toolkit for AWS services in .NET. Includes all Dactro runtime integrations.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dactro.S3/Dactro.S3.csproj" />
+    <ProjectReference Include="../Dactro.DynamoDB/Dactro.DynamoDB.csproj" />
+    <ProjectReference Include="../Dactro.SQS/Dactro.SQS.csproj" />
+    <ProjectReference Include="../Dactro.SNS/Dactro.SNS.csproj" />
+    <ProjectReference Include="../Dactro.EventBridge/Dactro.EventBridge.csproj" />
+    <ProjectReference Include="../Dactro.Cognito/Dactro.Cognito.csproj" />
+    <ProjectReference Include="../Dactro.SES/Dactro.SES.csproj" />
+    <ProjectReference Include="../Dactro.SecretsManager/Dactro.SecretsManager.csproj" />
+    <ProjectReference Include="../Dactro.ParameterStore/Dactro.ParameterStore.csproj" />
+    <ProjectReference Include="../Dactro.Lambda/Dactro.Lambda.csproj" />
+  </ItemGroup>
+</Project>

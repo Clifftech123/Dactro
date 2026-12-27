@@ -1,68 +1,76 @@
-# Dactro
+# Dactro — .NET Community Toolkit for AWS
 
-An independent .NET community toolkit for AWS. Bind resource names once at startup, inject a typed service and keep native AWS SDK access for advanced operations.
+Register AWS services in .NET with one builder. Use the full toolkit or install individual integrations, bind typed configuration and inject the official AWS SDK clients directly.
 
-[![Build and test](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml/badge.svg)](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml) · [MIT](LICENSE) · .NET 10 · Experimental
+[![Build and test](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml/badge.svg)](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml) · [MIT](LICENSE) · .NET 10 · AWS SDK for .NET v4
 
-[dotnet](https://github.com/topics/dotnet) · [csharp](https://github.com/topics/csharp) · [aws](https://github.com/topics/aws) · [amazon-s3](https://github.com/topics/amazon-s3) · [dependency-injection](https://github.com/topics/dependency-injection)
+[dotnet](https://github.com/topics/dotnet) · [csharp](https://github.com/topics/csharp) · [aws](https://github.com/topics/aws) · [aws-sdk](https://github.com/topics/aws-sdk) · [nuget](https://github.com/topics/nuget) · [dependency-injection](https://github.com/topics/dependency-injection)
 
-[Roadmap](docs/roadmap.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## Try it without an AWS account
+## Register services
 
-The prototype supports typed configuration and one S3 operation, upload. The [offline example](samples/Offline/Program.cs) injects a strict fake AWS client and verifies the outgoing request. It needs no credentials, Docker, bucket or running service. The initial package restore needs NuGet access or a populated cache.
+With the full Dactro package, register the ten bundled services in a .NET host.
+
+```csharp
+using Dactro;
+
+builder.Services.AddDactro(builder.Configuration).AddAllAwsServices();
+```
+
+Or choose only what your application uses.
+
+```csharp
+builder.Services.AddDactro(builder.Configuration)
+    .AddDynamoDB()
+    .AddSQS()
+    .AddEventBridge();
+```
+
+Clients are singletons created on demand. Register your own client before Dactro to customize its configuration. For additional AWS SDK services, reference the relevant official package and use `AddAwsClient<TClient>(factory)` from Dactro.Core.
+
+## Included packages
+
+| NuGet package | Registration | Injectable AWS client |
+| --- | --- | --- |
+| Dactro.S3 | `AddS3()` | `IAmazonS3` |
+| Dactro.DynamoDB | `AddDynamoDB()` | `IAmazonDynamoDB` |
+| Dactro.SQS | `AddSQS()` | `IAmazonSQS` |
+| Dactro.SNS | `AddSNS()` | `IAmazonSimpleNotificationService` |
+| Dactro.EventBridge | `AddEventBridge()` | `IAmazonEventBridge` |
+| Dactro.Cognito | `AddCognito()` | `IAmazonCognitoIdentityProvider` |
+| Dactro.SES | `AddSES()` | `IAmazonSimpleEmailServiceV2` |
+| Dactro.SecretsManager | `AddSecretsManager()` | `IAmazonSecretsManager` |
+| Dactro.ParameterStore | `AddParameterStore()` | `IAmazonSimpleSystemsManagement` |
+| Dactro.Lambda | `AddLambda()` | `IAmazonLambda` |
+
+Each module exposes the native client and its operations. Cognito covers user pools, SES uses the v2 API and Parameter Store uses the Systems Manager client. Dactro.S3 additionally provides a [typed upload helper](samples/S3Upload/Program.cs). Higher-level helpers for other services are on the roadmap.
+
+## Install from a local NuGet feed
+
+The packages are built from this repository. No version has been published to NuGet.org yet. From the trusted checkout, run the following commands with the .NET 10 SDK. Restoring external dependencies requires NuGet access or a populated cache.
 
 ```sh
-git clone https://github.com/Clifftech123/Dactro.git
-cd Dactro
 dotnet restore --locked-mode
+dotnet pack -c Release --no-restore -o artifacts
 dotnet run --project samples/Offline --no-restore
 ```
 
-Expected output
+Add the absolute path to the artifacts directory as a local NuGet source alongside nuget.org. From your application directory, choose the full package or individual modules.
 
-```text
-Offline S3 request verified. No object was sent to AWS.
+```sh
+dotnet add package Dactro --version 0.1.0-alpha.1
 ```
 
-## Use the prototype in an application
-
-No packages have been published. Reference [Dactro.S3](src/Dactro.S3/Dactro.S3.csproj) from source. It brings in [Dactro.Core](src/Dactro.Core/Dactro.Core.csproj). Use a .NET host with configuration enabled and set the environment-specific bucket through `Storage__DocumentsBucket`.
-
-**Live AWS example.** Without a pre-registered client the SDK uses its normal region and credential resolution. Calling UploadAsync can incur charges and replace an existing object. Use a dedicated test bucket with restricted write access. Dactro never provisions the bucket.
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-using Dactro;
-using Dactro.S3;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-var builder = Host.CreateApplicationBuilder(args);
-builder.Services.AddDactro(builder.Configuration)
-    .AddS3<StorageOptions>("Storage");
-builder.Services.AddTransient<DocumentWriter>();
-using var host = builder.Build();
-await host.RunAsync();
-
-public sealed class StorageOptions
-{
-    [Required] public string DocumentsBucket { get; set; } = "";
-}
-
-public sealed class DocumentWriter(IS3Storage<StorageOptions> storage)
-{
-    public Task SaveAsync(string key, Stream stream, CancellationToken cancellationToken) =>
-        storage.Bucket(x => x.DocumentsBucket).UploadAsync(key, stream, cancellationToken);
-}
+```sh
+dotnet add package Dactro.DynamoDB --version 0.1.0-alpha.1
+dotnet add package Dactro.SQS --version 0.1.0-alpha.1
 ```
 
-The registration example starts a host. An application handler must call SaveAsync. The caller owns the readable stream and keeps it open until the task completes. The wrapper asks the SDK to use the current stream position. Direct callers receive the native PutObjectResponse. SDK failures propagate to the caller.
+## AWS access
 
-Inject `IAmazonS3` for other operations. Register your own client before AddS3 for custom behavior. Keep resource selection in trusted application code. Never accept an arbitrary bucket selector from a request.
+The [offline sample](samples/Offline/Program.cs) uses test doubles and requires no account. Normal SDK clients use AWS region and credential resolution. Live requests can incur charges. Restrict workload roles to the required resources, keep credentials out of configuration files and provision resources separately.
 
-## Scope
+Dactro has no mandatory backend or subscription. Local orchestration, a dashboard and Lambda host helpers are planned separately from client registration.
 
-AWS is the sole provider. DynamoDB, SQS, the CLI, dashboard, Lambda helpers and observability integrations are planned. The toolkit has no hosted service or subscription. Normal AWS service charges still apply.
-
-Created by [Isaiah Clifford Opoku](https://github.com/Clifftech123). Independent community project, unaffiliated with AWS.
+An independent community project by [Isaiah Clifford Opoku](https://github.com/Clifftech123), unaffiliated with AWS.

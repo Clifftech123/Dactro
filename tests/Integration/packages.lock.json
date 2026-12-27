@@ -70,8 +70,17 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.0.100.9",
-        "contentHash": "OPYy41jZjXwxxcYRotaq24HDrwUnVtBB/mvg1IwB9D1ICXAtHqMa1sp2hpmlVJCZwjlcrPcTCJIejInvV1vp5g=="
+        "resolved": "4.1.100.3",
+        "contentHash": "tt2X1DJ07KJYHZJLZX8hRBYBDubYq9rm41SZco+yZT5IeLHL3ucAT6CG24TG80nyMb/Y/G1Mti6DxgK2hgVxqg==",
+        "dependencies": {
+          "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
+          "System.IO.Hashing": "11.0.0"
+        }
+      },
+      "AWSSDK.Extensions.Numerics": {
+        "type": "Transitive",
+        "resolved": "4.1.100",
+        "contentHash": "NrBfkUSdDNYI3HmFqPiK0RDVbEnTaXiu29JIPUCqftLhLxaFAy1DaZCzSMQeMSYPI22u+C6mUW6GVOSp7L+lRA=="
       },
       "Castle.Core": {
         "type": "Transitive",
@@ -348,6 +357,11 @@
         "resolved": "10.0.15",
         "contentHash": "d1ynyO/BvCyi8SI1m6/xASazxrZm20V/mTDJay4qmL947RsA5MEiMk1JWvafw6JX005VVBAHvjWQP1dRRBvYKw=="
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
+      },
       "xunit.abstractions": {
         "type": "Transitive",
         "resolved": "2.0.3",
@@ -388,6 +402,28 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "dactro": {
+        "type": "Project",
+        "dependencies": {
+          "Dactro.Cognito": "[0.1.0-dev, )",
+          "Dactro.DynamoDB": "[0.1.0-dev, )",
+          "Dactro.EventBridge": "[0.1.0-dev, )",
+          "Dactro.Lambda": "[0.1.0-dev, )",
+          "Dactro.ParameterStore": "[0.1.0-dev, )",
+          "Dactro.S3": "[0.1.0-dev, )",
+          "Dactro.SES": "[0.1.0-dev, )",
+          "Dactro.SNS": "[0.1.0-dev, )",
+          "Dactro.SQS": "[0.1.0-dev, )",
+          "Dactro.SecretsManager": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.cognito": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.CognitoIdentityProvider": "[4.1.101, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
       "dactro.core": {
         "type": "Project",
         "dependencies": {
@@ -395,20 +431,157 @@
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.12, )"
         }
       },
+      "dactro.dynamodb": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.DynamoDBv2": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.eventbridge": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.EventBridge": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.lambda": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.Lambda": "[4.1.101.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.parameterstore": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SimpleSystemsManagement": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
       "dactro.s3": {
         "type": "Project",
         "dependencies": {
-          "AWSSDK.S3": "[4.0.101.6, )",
+          "AWSSDK.S3": "[4.1.100.2, )",
           "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.secretsmanager": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SecretsManager": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.ses": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SimpleEmailV2": "[4.1.101.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.sns": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SimpleNotificationService": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "dactro.sqs": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SQS": "[4.1.100.1, )",
+          "Dactro.Core": "[0.1.0-dev, )"
+        }
+      },
+      "AWSSDK.CognitoIdentityProvider": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.101, )",
+        "resolved": "4.1.101",
+        "contentHash": "3dkDpDVrlp0SJGB98W66QjucA3kMHu5j8tgK4CpAoVuR+Hn+DlfYIUC8YEh0beDMpD+c25OM2gL1IV0R5KKyew==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.3, 5.0.0)"
+        }
+      },
+      "AWSSDK.DynamoDBv2": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "XH2CZKTYWoFl1eVP1AHQ2fnd11oF5G9mWhgzpWzfqNMnhVIQMc13GjjEVEpxNWRF/M7MMz5VdPw67/IIW9HKHw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.EventBridge": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "uRIuzMWprrsT9K06ReS/l2ZwGrPKxi7X5GQiG0prPSmHUIKYdEjSTHSGafhQq3Dupc64GM9Uf619ZzxuSjjG8Q==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.Lambda": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.101.1, )",
+        "resolved": "4.1.101.1",
+        "contentHash": "jJhKng7JSneXT4IC7iU6e/NduOCI7WH5fP1vw8JPQF8i80+CyMhFXBdkNXIbY2WA/okt79g9iQNwAZ9Xmg3Z+Q==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
-        "requested": "[4.0.101.6, )",
-        "resolved": "4.0.101.6",
-        "contentHash": "LsVXGc3lyJuUJe+EbGubkFeR0cVmtmj4YdMChqsqSIsjZtCMzPg2BXR7cJqcrIBGoHab3q3RS6K8T9QD2tbhhQ==",
+        "requested": "[4.1.100.2, )",
+        "resolved": "4.1.100.2",
+        "contentHash": "taRPmS9MAKsL7mbwaeWDq/VHVcSQOUEqC7G7FgztEJP0Ihfc9DTGFUXfRmlYZRo8e1Wo53U0y/KR8WoTR4RLpQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.0.100.9, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SecretsManager": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "sTHzYwwGuqdzHXwqt3RxLjN3sZPSV4DoOXCJYs8O+06ApRaKvaomoaQ4KWLQcP5BWnC4z8IjG6QiW3AvqpJ0JA==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SimpleEmailV2": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.101.1, )",
+        "resolved": "4.1.101.1",
+        "contentHash": "QbRUcKF3ewYOp1xN6jjYf9Z29ttAVPRK+84hCmdOAqbS9tIXZx83ciUEJ+HIDKxD8SXvFYYUBkNHFs/V5x9tEg==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SimpleNotificationService": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "563TOgRWVRzp4yzgSQMWq1/N49H5Vh98hytj6g/EKZuoDRGnFrcSMRcCR0FvkrrN9aL1oWcu/Z9foDOhcuaN6A==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SimpleSystemsManagement": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "KnuQzjLP8ClydBr018IEOn+cldVEZlqdHhjPlUhApm1ppBpe76IyXPHQx38GC5cfX+f61YZOIvYp+Omp5KJUcw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SQS": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "ZIg3BLI7vxP+AUeJqlDcgogaaRiTQ2jCKzgbilVoAY0M+eneXH9KV+vVBVTmS/SPElaoGXyc9LZvldvppN6Dhw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "Microsoft.Extensions.Options.ConfigurationExtensions": {

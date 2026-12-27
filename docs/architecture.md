@@ -6,12 +6,16 @@ Dactro is a collection of .NET integrations for AWS. Applications own their host
 
 ```mermaid
 graph TD
-  Sample[Offline sample] --> S3[Dactro.S3]
-  Tests[Unit and host tests] --> S3
-  S3 --> Core[Dactro.Core]
-  S3 --> AWS[AWSSDK.S3]
-  Core --> Options[Microsoft.Extensions.Options]
+  App[Application] --> Full[Dactro]
+  App --> Selected[Individual modules]
+  Full --> Modules[Ten AWS service modules]
+  Selected --> Core[Dactro.Core]
+  Selected --> AWS[Official service SDK]
+  Modules --> Core
+  Modules --> AWS
 ```
+
+Dactro.Core exposes AddAwsClient for application-defined SDK factories. The full package composes ten lazy client registrations. Every module is independently installable. The full package excludes test, CLI and dashboard dependencies.
 
 Core binds a required section to a typed options class using the [.NET options pattern](https://learn.microsoft.com/en-us/dotnet/core/extensions/options). A missing section fails registration. Data annotations are checked at host startup or on first options access. Annotate required resources explicitly. These checks cannot establish ownership, existence, bucket naming compliance or permissions. Use one options type per section. Multiple sections bound to the same type share default options and are unsupported.
 
@@ -23,11 +27,11 @@ The S3 adapter uses a singleton SDK client and typed wrapper. A client registere
 - The wrapper passes the key, stream and cancellation token into [PutObjectAsync](https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/S3/MS3PutObjectAsyncPutObjectRequestCancellationToken.html). It disables automatic closing and rewinding on the [request](https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/S3/TPutObjectRequest.html). Prefer a seekable stream until other inputs are verified with the SDK.
 - Existing keys may be overwritten. Use unique application-generated keys or appropriate native conditional requests when replacement is unacceptable. Authorize keys independently of bucket configuration.
 - The SDK owns retries. Cancellation before dispatch prevents a request. Cancellation or transport failure after dispatch cannot establish whether the service committed the write. Reconcile ambiguous outcomes before repeating a non-idempotent operation.
-- The offline sample checks request construction. It does not exercise HTTP, signing, IAM, retry behavior, emulators or data transfer.
+- The S3Upload sample checks request construction. It does not exercise HTTP, signing, IAM, retry behavior, emulators or data transfer.
 
 ## Boundaries for future work
 
-The application selects modules. Each runtime module depends on Core as needed. The Dactro metapackage will reference runtime modules only. Testing, CLI and dashboard stay outside production dependencies. No universal cloud interface or alternative provider is planned.
+The application selects modules. Each runtime module depends on Core as needed. The Dactro metapackage references runtime modules only. Testing, CLI and dashboard stay outside production dependencies. No universal cloud interface or alternative provider is planned.
 
 For local tooling, require an explicit resource declaration and a verified local endpoint for each supported operation. Fail closed if prerequisites are missing. Keep production credentials out of emulator processes. Never fall back to a real account. Treat configuration as data. Require explicit consent before running application commands.
 

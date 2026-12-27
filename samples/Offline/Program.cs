@@ -1,29 +1,23 @@
-using System.ComponentModel.DataAnnotations;
+using Amazon.DynamoDBv2;
 using Amazon.S3;
-using Amazon.S3.Model;
+using Amazon.SQS;
 using Dactro;
-using Dactro.S3;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
 
 var builder = Host.CreateEmptyApplicationBuilder(null);
-builder.Configuration["Storage:DocumentsBucket"] = "offline-documents";
-var fake = new Mock<IAmazonS3>(MockBehavior.Strict);
-fake.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
-    .ReturnsAsync(new PutObjectResponse());
-fake.Setup(s => s.Dispose());
-builder.Services.AddSingleton<IAmazonS3>(fake.Object);
-builder.Services.AddDactro(builder.Configuration).AddS3<StorageOptions>("Storage");
-using var host = builder.Build();
-var storage = host.Services.GetRequiredService<IS3Storage<StorageOptions>>();
-using var content = new MemoryStream("Hello Dactro"u8.ToArray());
-await storage.Bucket(x => x.DocumentsBucket).UploadAsync("hello.txt", content, CancellationToken.None);
-fake.Verify(s => s.PutObjectAsync(It.Is<PutObjectRequest>(r =>
-    r.BucketName == "offline-documents" && r.Key == "hello.txt"), CancellationToken.None), Times.Once);
-Console.WriteLine("Offline S3 request verified. No object was sent to AWS.");
+var queues = Mock.Of<IAmazonSQS>();
+var tables = Mock.Of<IAmazonDynamoDB>();
+var objects = Mock.Of<IAmazonS3>();
+builder.Services.AddSingleton(queues);
+builder.Services.AddSingleton(tables);
+builder.Services.AddSingleton(objects);
+builder.Services.AddDactro(builder.Configuration).AddSQS().AddDynamoDB().AddS3();
 
-public sealed class StorageOptions
-{
-    [Required] public string DocumentsBucket { get; set; } = "";
-}
+using var host = builder.Build();
+if (host.Services.GetRequiredService<IAmazonSQS>() != queues ||
+    host.Services.GetRequiredService<IAmazonDynamoDB>() != tables ||
+    host.Services.GetRequiredService<IAmazonS3>() != objects)
+    throw new InvalidOperationException("Unexpected client.");
+Console.WriteLine("Dactro verified SQS, DynamoDB and S3 registrations offline.");
