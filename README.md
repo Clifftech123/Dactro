@@ -1,38 +1,78 @@
-# Dactro — .NET Community Toolkit for AWS
+<p align="center">
+  <img src="assets/brand/banner.png" width="100%" alt="Dactro: the .NET toolkit for AWS">
+</p>
 
-Register AWS services in .NET with one builder. Use the full toolkit or install individual integrations, bind typed configuration and inject the official AWS SDK clients directly.
+<p align="center">
+  <a href="https://github.com/Clifftech123/Dactro/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/Clifftech123/Dactro/actions/workflows/build.yml/badge.svg"></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-FF9900?labelColor=232F3E">
+  <img alt="AWS SDK for .NET v4" src="https://img.shields.io/badge/AWS_SDK-v4-FF9900?labelColor=232F3E">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-146EB4?labelColor=232F3E"></a>
+</p>
 
-[![Build and test](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml/badge.svg)](https://github.com/Clifftech123/Dactro/actions/workflows/build.yml) · [MIT](LICENSE) · .NET 10 · AWS SDK for .NET v4
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#packages">Packages</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
 
-[dotnet](https://github.com/topics/dotnet) · [csharp](https://github.com/topics/csharp) · [aws](https://github.com/topics/aws) · [aws-sdk](https://github.com/topics/aws-sdk) · [nuget](https://github.com/topics/nuget) · [dependency-injection](https://github.com/topics/dependency-injection)
+**Dactro** is a .NET toolkit for working with AWS. It has everything you need to connect to AWS services and start using them.
 
-[Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+## Install
 
-## Register services
+**1. Install the core package.** Every service is built on it.
 
-With the full Dactro package, register the ten bundled services in a .NET host.
+```sh
+dotnet add package Dactro.Core
+```
+
+**2. Add the services you need.** For example:
+
+```sh
+dotnet add package Dactro.S3
+dotnet add package Dactro.SQS
+dotnet add package Dactro.DynamoDB
+```
+
+Or install everything with one package:
+
+```sh
+dotnet add package Dactro
+```
+
+## Quick start
+
+**1. Register the services.**
 
 ```csharp
 using Dactro;
 
-builder.Services.AddDactro(builder.Configuration).AddAllAwsServices();
+builder.Services.AddDactro(builder.Configuration)
+    .AddSQS()
+    .AddDynamoDB();
 ```
 
-Or choose only what your application uses.
+**2. Inject the AWS client and use it.**
 
 ```csharp
-builder.Services.AddDactro(builder.Configuration)
-    .AddDynamoDB()
-    .AddSQS()
-    .AddEventBridge();
+using Amazon.SQS;
+
+public sealed class OrderPublisher(IAmazonSQS queues)
+{
+    public Task PublishAsync(string queueUrl, string order, CancellationToken cancellationToken) =>
+        queues.SendMessageAsync(queueUrl, order, cancellationToken);
+}
 ```
 
-Clients are singletons created on demand. Register your own client before Dactro to customize its configuration. For additional AWS SDK services, reference the relevant official package and use `AddAwsClient<TClient>(factory)` from Dactro.Core.
+With the `Dactro` package, `AddAllAwsServices()` registers every service at once.
 
-## Included packages
+## Packages
 
-| NuGet package | Registration | Injectable AWS client |
+| Package | Register | Inject |
 | --- | --- | --- |
+| Dactro.Core | `AddDactro(configuration)` | Installed with every service |
+| Dactro | `AddAllAwsServices()` | All the clients below |
 | Dactro.S3 | `AddS3()` | `IAmazonS3` |
 | Dactro.DynamoDB | `AddDynamoDB()` | `IAmazonDynamoDB` |
 | Dactro.SQS | `AddSQS()` | `IAmazonSQS` |
@@ -44,33 +84,52 @@ Clients are singletons created on demand. Register your own client before Dactro
 | Dactro.ParameterStore | `AddParameterStore()` | `IAmazonSimpleSystemsManagement` |
 | Dactro.Lambda | `AddLambda()` | `IAmazonLambda` |
 
-Each module exposes the native client and its operations. Cognito covers user pools, SES uses the v2 API and Parameter Store uses the Systems Manager client. Dactro.S3 additionally provides a [typed upload helper](samples/S3Upload/Program.cs). Higher-level helpers for other services are on the roadmap.
+## Configuration
 
-## Install from a local NuGet feed
+### Region and credentials
 
-The packages are built from this repository. No version has been published to NuGet.org yet. From the trusted checkout, run the following commands with the .NET 10 SDK. Restoring external dependencies requires NuGet access or a populated cache.
+Dactro uses the standard AWS SDK settings for the region and credentials: environment variables, your AWS profile, or the role of the machine your app runs on. Keep access keys out of source control.
 
-```sh
-dotnet restore --locked-mode
-dotnet pack -c Release --no-restore -o artifacts
-dotnet run --project samples/Offline --no-restore
+### Upload to S3 with typed settings
+
+Put the bucket names in your configuration:
+
+```json
+{
+  "Storage": { "DocumentsBucket": "contoso-documents" }
+}
 ```
 
-Add the absolute path to the artifacts directory as a local NuGet source alongside nuget.org. From your application directory, choose the full package or individual modules.
+```csharp
+using System.ComponentModel.DataAnnotations;
+using Dactro;
+using Dactro.S3;
 
-```sh
-dotnet add package Dactro --version 0.1.0-alpha.1
+builder.Services.AddDactro(builder.Configuration)
+    .AddS3<StorageOptions>("Storage");
+
+public sealed class StorageOptions
+{
+    [Required] public string DocumentsBucket { get; set; } = "";
+}
+
+public sealed class DocumentStore(IS3Storage<StorageOptions> storage)
+{
+    public Task SaveAsync(string key, Stream content, CancellationToken cancellationToken) =>
+        storage.Bucket(x => x.DocumentsBucket).UploadAsync(key, content, cancellationToken);
+}
 ```
 
-```sh
-dotnet add package Dactro.DynamoDB --version 0.1.0-alpha.1
-dotnet add package Dactro.SQS --version 0.1.0-alpha.1
-```
+A missing setting stops the app at startup.
 
-## AWS access
+### Your own AWS client
 
-The [offline sample](samples/Offline/Program.cs) uses test doubles and requires no account. Normal SDK clients use AWS region and credential resolution. Live requests can incur charges. Restrict workload roles to the required resources, keep credentials out of configuration files and provision resources separately.
+Register the client before Dactro, and Dactro uses it. For an AWS service without a Dactro package, use `AddAwsClient<TClient>(factory)`.
 
-Dactro has no mandatory backend or subscription. Local orchestration, a dashboard and Lambda host helpers are planned separately from client registration.
+## Contributing
 
-An independent community project by [Isaiah Clifford Opoku](https://github.com/Clifftech123), unaffiliated with AWS.
+Bug reports, fixes and new services are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [the architecture notes](docs/architecture.md), and [SECURITY.md](SECURITY.md) before reporting a security problem.
+
+## License
+
+Dactro is released under the [MIT license](LICENSE) and maintained by [Isaiah Clifford Opoku](https://github.com/Clifftech123). It is an independent community project, not affiliated with AWS.
