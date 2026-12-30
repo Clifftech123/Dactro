@@ -1,8 +1,11 @@
 namespace Dactro;
 
+/// <summary>Registers every Dactro service.</summary>
 public static class RuntimeRegistration
 {
-    /// <summary>Register all bundled AWS clients. Clients are created only when resolved.</summary>
+    /// <summary>Registers every service. Each client is created on first use.</summary>
+    /// <param name="builder">The Dactro builder.</param>
+    /// <returns>The same <see cref="DactroBuilder"/>.</returns>
     public static DactroBuilder AddAllAwsServices(this DactroBuilder builder) =>
         builder
             .AddS3()

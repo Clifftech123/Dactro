@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Clifftech123/Dactro/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/Clifftech123/Dactro/actions/workflows/build.yml/badge.svg"></a>
-  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-FF9900?labelColor=232F3E">
+  <img alt=".NET 10 and 11" src="https://img.shields.io/badge/.NET-10%20%7C%2011-FF9900?labelColor=232F3E">
   <img alt="AWS SDK for .NET v4" src="https://img.shields.io/badge/AWS_SDK-v4-FF9900?labelColor=232F3E">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-146EB4?labelColor=232F3E"></a>
 </p>
@@ -40,6 +40,8 @@ Or install everything with one package:
 ```sh
 dotnet add package Dactro
 ```
+
+All packages support .NET 10 and .NET 11.
 
 ## Quick start
 

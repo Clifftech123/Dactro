@@ -1,18 +1,30 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <IsDactroLibrary Condition="Exists('$(MSBuildThisFileDirectory)src/$(MSBuildProjectName)/$(MSBuildProjectFile)')">true</IsDactroLibrary>
+    <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IsDactroLibrary)' == 'true'">
+    <IsPackable>true</IsPackable>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>0.1.0-alpha.1</Version>
     <Authors>Isaiah Clifford Opoku</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>dactro;aws;dotnet;$(MSBuildProjectName)</PackageTags>
     <RepositoryUrl>https://github.com/Clifftech123/Dactro</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>dactro.png</PackageIcon>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(IsDactroLibrary)' == 'true'">
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)assets/brand/dactro.png" Pack="true" PackagePath="/" />
   </ItemGroup>

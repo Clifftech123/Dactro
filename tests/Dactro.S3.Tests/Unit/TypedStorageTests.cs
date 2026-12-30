@@ -1,14 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using Amazon.S3;
-using Dactro;
-using Dactro.S3;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Moq;
-using Xunit;
 
-public class RegistrationTests
+namespace Dactro.S3.Tests;
+
+public class TypedStorageTests
 {
     public sealed class Settings
     {

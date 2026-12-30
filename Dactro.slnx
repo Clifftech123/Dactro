@@ -18,7 +18,17 @@
     <Project Path="src/Dactro/Dactro.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Integration/Integration.csproj" />
-    <Project Path="tests/Unit/Unit.csproj" />
+    <Project Path="tests/Dactro.Cognito.Tests/Dactro.Cognito.Tests.csproj" />
+    <Project Path="tests/Dactro.Core.Tests/Dactro.Core.Tests.csproj" />
+    <Project Path="tests/Dactro.DynamoDB.Tests/Dactro.DynamoDB.Tests.csproj" />
+    <Project Path="tests/Dactro.EventBridge.Tests/Dactro.EventBridge.Tests.csproj" />
+    <Project Path="tests/Dactro.Lambda.Tests/Dactro.Lambda.Tests.csproj" />
+    <Project Path="tests/Dactro.ParameterStore.Tests/Dactro.ParameterStore.Tests.csproj" />
+    <Project Path="tests/Dactro.S3.Tests/Dactro.S3.Tests.csproj" />
+    <Project Path="tests/Dactro.SES.Tests/Dactro.SES.Tests.csproj" />
+    <Project Path="tests/Dactro.SNS.Tests/Dactro.SNS.Tests.csproj" />
+    <Project Path="tests/Dactro.SQS.Tests/Dactro.SQS.Tests.csproj" />
+    <Project Path="tests/Dactro.SecretsManager.Tests/Dactro.SecretsManager.Tests.csproj" />
+    <Project Path="tests/Dactro.Tests/Dactro.Tests.csproj" />
   </Folder>
 </Solution>

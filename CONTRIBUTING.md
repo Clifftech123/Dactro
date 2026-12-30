@@ -2,13 +2,18 @@
 
 Read the [architecture](docs/architecture.md) and propose a focused AWS use case. Include cancellation, permissions, retries and service-specific failure behavior. Keep provisioning out of runtime calls and use synthetic inputs. Never include credentials or customer data in issues, fixtures or logs.
 
-Run the same checks as CI with the .NET 10 SDK selected by global.json.
+You need the .NET 11 SDK, and the .NET 10 runtime because the tests run on both.
+
+```sh
+./scripts/test.sh
+```
+
+The build workflow also checks the format, runs the samples and packs:
 
 ```sh
 dotnet restore --locked-mode -p:NuGetAuditMode=all
 dotnet format whitespace --no-restore --verify-no-changes
-dotnet build -c Release --no-restore -warnaserror
-dotnet test -c Release --no-build
+dotnet build -c Release --no-restore
 dotnet run --project samples/Offline -c Release --no-build
 dotnet pack -c Release --no-build -o artifacts
 ```
