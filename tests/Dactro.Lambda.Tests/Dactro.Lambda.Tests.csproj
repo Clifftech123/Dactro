@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Dactro.Lambda/Dactro.Lambda.csproj" />
+  </ItemGroup>
+</Project>

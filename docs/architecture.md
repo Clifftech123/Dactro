@@ -36,3 +36,28 @@ The application selects modules. Each runtime module depends on Core as needed. 
 For local tooling, require an explicit resource declaration and a verified local endpoint for each supported operation. Fail closed if prerequisites are missing. Keep production credentials out of emulator processes. Never fall back to a real account. Treat configuration as data. Require explicit consent before running application commands.
 
 Bind any local dashboard to loopback by default. Separate emulator resources from application processes. Use [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/) with opt-in exporters. Omit credentials, authorization headers, presigned URLs, tokens, object bodies, item values and queue payloads from default telemetry.
+
+## Folder layout
+
+One package for each AWS service. Each package has one test project.
+
+```text
+src/Dactro.<Service>/
+  I<Service><What>Client.cs     the whole public API, in one place
+  <Service><What>Client.cs      the client; larger ones add one file per area
+  Configuration/                Add...() and settings
+  Models/                       data users pass in and get back
+  Internal/                     helpers users never see, one job each
+  README.md
+tests/Dactro.<Service>.Tests/
+  Unit/
+tests/Shared/                   test code shared by the projects
+```
+
+## Names
+
+- Follow the [.NET naming guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/naming-guidelines).
+- Clients end in `Client`, settings in `Options` and exceptions in `Exception`. An interface and its class differ only by the `I`.
+- Methods are verbs, and methods that return a `Task` end in `Async`. Lists from AWS are streamed with `IAsyncEnumerable<T>`.
+- Do not reuse a type name of the AWS SDK.
+- Every public type and member has XML comments.

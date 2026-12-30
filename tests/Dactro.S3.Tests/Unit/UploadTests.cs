@@ -1,11 +1,10 @@
 using Amazon.S3;
 using Amazon.S3.Model;
-using Dactro;
-using Dactro.S3;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
-using Xunit;
+
+namespace Dactro.S3.Tests;
 
 public sealed class UploadTests : IDisposable
 {
