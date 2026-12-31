@@ -4,7 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Dactro;
 
 /// <summary>
-/// Collects the AWS registrations of an application. <see cref="DactroRegistration.AddDactro"/> creates it.
+/// Collects the AWS services of an application.
+/// <see cref="DactroServiceCollectionExtensions.AddDactro"/> creates it.
 /// </summary>
 public sealed class DactroBuilder
 {
@@ -14,7 +15,9 @@ public sealed class DactroBuilder
         Configuration = configuration;
     }
 
-    /// <summary>The services of the application.</summary>
+    /// <summary>
+    /// Gets the services of the application.
+    /// </summary>
     public IServiceCollection Services { get; }
 
     private IConfiguration Configuration { get; }
@@ -43,31 +46,5 @@ public sealed class DactroBuilder
             .Bind(Configuration.GetRequiredSection(section))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-    }
-}
-
-/// <summary>Adds Dactro to an application.</summary>
-public static class DactroRegistration
-{
-    /// <summary>
-    /// The <see cref="AddDactro"/> operation starts the registration of AWS services.
-    /// </summary>
-    /// <param name="services">
-    /// The services of the application.
-    /// </param>
-    /// <param name="configuration">
-    /// The configuration of the application.
-    /// </param>
-    /// <returns>
-    /// A <see cref="DactroBuilder"/> to add services to.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// A parameter is <c>null</c>.
-    /// </exception>
-    public static DactroBuilder AddDactro(this IServiceCollection services, IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(configuration);
-        return new DactroBuilder(services, configuration);
     }
 }

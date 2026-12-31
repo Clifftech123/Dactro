@@ -25,7 +25,9 @@
     <PackageIcon>dactro.png</PackageIcon>
   </PropertyGroup>
   <ItemGroup Condition="'$(IsDactroLibrary)' == 'true'">
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
+    <!-- A package ships its own README.md when it has one, and the repository README otherwise. -->
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" Condition="Exists('$(MSBuildProjectDirectory)/README.md')" />
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Condition="!Exists('$(MSBuildProjectDirectory)/README.md')" />
     <None Include="$(MSBuildThisFileDirectory)assets/brand/dactro.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
