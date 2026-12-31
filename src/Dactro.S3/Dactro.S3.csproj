@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Typed S3 uploads with native AWS SDK access for Dactro.</Description>
+    <Description>Amazon S3 for .NET: upload, download, copy, move, list and delete objects, restore archives and create presigned URLs, with AWS limits checked and native AWS SDK access kept.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dactro.Core/Dactro.Core.csproj" />

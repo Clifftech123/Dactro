@@ -17,18 +17,22 @@
     <Project Path="src/Dactro.SQS/Dactro.SQS.csproj" />
     <Project Path="src/Dactro/Dactro.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Dactro.Cognito.Tests/Dactro.Cognito.Tests.csproj" />
-    <Project Path="tests/Dactro.Core.Tests/Dactro.Core.Tests.csproj" />
-    <Project Path="tests/Dactro.DynamoDB.Tests/Dactro.DynamoDB.Tests.csproj" />
-    <Project Path="tests/Dactro.EventBridge.Tests/Dactro.EventBridge.Tests.csproj" />
-    <Project Path="tests/Dactro.Lambda.Tests/Dactro.Lambda.Tests.csproj" />
-    <Project Path="tests/Dactro.ParameterStore.Tests/Dactro.ParameterStore.Tests.csproj" />
-    <Project Path="tests/Dactro.S3.Tests/Dactro.S3.Tests.csproj" />
-    <Project Path="tests/Dactro.SES.Tests/Dactro.SES.Tests.csproj" />
-    <Project Path="tests/Dactro.SNS.Tests/Dactro.SNS.Tests.csproj" />
-    <Project Path="tests/Dactro.SQS.Tests/Dactro.SQS.Tests.csproj" />
-    <Project Path="tests/Dactro.SecretsManager.Tests/Dactro.SecretsManager.Tests.csproj" />
-    <Project Path="tests/Dactro.Tests/Dactro.Tests.csproj" />
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/IntegrationTests/">
+    <Project Path="tests/IntegrationTests/Dactro.S3.IntegrationTests/Dactro.S3.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/UnitTests/Dactro.Cognito.UnitTests/Dactro.Cognito.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.Core.UnitTests/Dactro.Core.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.DynamoDB.UnitTests/Dactro.DynamoDB.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.EventBridge.UnitTests/Dactro.EventBridge.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.Lambda.UnitTests/Dactro.Lambda.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.ParameterStore.UnitTests/Dactro.ParameterStore.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.S3.UnitTests/Dactro.S3.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.SecretsManager.UnitTests/Dactro.SecretsManager.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.SES.UnitTests/Dactro.SES.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.SNS.UnitTests/Dactro.SNS.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.SQS.UnitTests/Dactro.SQS.UnitTests.csproj" />
+    <Project Path="tests/UnitTests/Dactro.UnitTests/Dactro.UnitTests.csproj" />
   </Folder>
 </Solution>

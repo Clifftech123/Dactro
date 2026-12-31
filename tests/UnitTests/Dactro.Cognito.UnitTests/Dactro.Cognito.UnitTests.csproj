@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Dactro.Cognito/Dactro.Cognito.csproj" />
+  </ItemGroup>
+</Project>

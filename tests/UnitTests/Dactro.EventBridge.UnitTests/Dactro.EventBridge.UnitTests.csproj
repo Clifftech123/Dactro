@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Dactro.EventBridge/Dactro.EventBridge.csproj" />
+  </ItemGroup>
+</Project>
