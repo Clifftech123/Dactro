@@ -19,27 +19,14 @@ Dactro.Core holds the settings every client shares, read from the `Dactro` secti
 
 Core binds a required section to a typed options class using the [.NET options pattern](https://learn.microsoft.com/en-us/dotnet/core/extensions/options). A missing section fails registration. Data annotations are checked at host startup or on first options access. Annotate required resources explicitly. These checks cannot establish ownership, existence, bucket naming compliance or permissions. Use one options type per section. Multiple sections bound to the same type share default options and are unsupported.
 
-The S3 adapter uses a singleton SDK client and typed wrapper. A client registered before AddS3 takes precedence. The default constructor delegates to the [AWS SDK v4 credential chain](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/creds-assign.html). No keys belong in typed resource options. Direct SDK access is available through IAmazonS3.
-
-## Upload contract
-
-- Give the workload only the permissions it needs. For basic writes scope s3:PutObject to the designated prefix. Review additional permissions for encryption, tagging or other features separately.
-- The wrapper passes the key, stream and cancellation token into [PutObjectAsync](https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/S3/MS3PutObjectAsyncPutObjectRequestCancellationToken.html). It disables automatic closing and rewinding on the [request](https://docs.aws.amazon.com/sdkfornet/v4/apidocs/items/S3/TPutObjectRequest.html). Prefer a seekable stream until other inputs are verified with the SDK.
-- Existing keys may be overwritten. Use unique application-generated keys or appropriate native conditional requests when replacement is unacceptable. Authorize keys independently of bucket configuration.
-- The SDK owns retries. Cancellation before dispatch prevents a request. Cancellation or transport failure after dispatch cannot establish whether the service committed the write. Reconcile ambiguous outcomes before repeating a non-idempotent operation.
-- The S3Upload sample checks request construction. It does not exercise HTTP, signing, IAM, retry behavior, emulators or data transfer.
-
-## Boundaries for future work
-
-The application selects modules. Each runtime module depends on Core as needed. The Dactro metapackage references runtime modules only. Testing, CLI and dashboard stay outside production dependencies. No universal cloud interface or alternative provider is planned.
-
-For local tooling, require an explicit resource declaration and a verified local endpoint for each supported operation. Fail closed if prerequisites are missing. Keep production credentials out of emulator processes. Never fall back to a real account. Treat configuration as data. Require explicit consent before running application commands.
-
-Bind any local dashboard to loopback by default. Separate emulator resources from application processes. Use [OpenTelemetry .NET](https://opentelemetry.io/docs/languages/dotnet/) with opt-in exporters. Omit credentials, authorization headers, presigned URLs, tokens, object bodies, item values and queue payloads from default telemetry.
+Dactro.S3 registers the AWS SDK's `IAmazonS3` and `IS3StorageClient` on top of it. A client registered before `AddS3()` is kept. Each `S3StorageClient` method checks its arguments against the limits in the Amazon S3 documentation, builds the SDK request with a mapper in `Internal/`, sends it, and maps the response back to a Dactro model. AWS errors become `AwsServiceException`. Credentials come from the [AWS SDK v4 credential chain](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/creds-assign.html); none are kept in Dactro settings. The [S3 guide](s3.md) lists each operation and its permissions.
 
 ## Folder layout
 
-One package for each AWS service. Each package has one test project.
+One package for each AWS service. Each package has a unit test project, and an integration test project once it talks
+to AWS. Unit and integration tests live in separate projects, as Microsoft recommends, so the unit tests never depend
+on infrastructure and each set can run alone. A test project mirrors the folders of the package it tests, and each
+test is named after the method, the scenario and the expected result, such as `UploadAsync_OverwriteOff_SendsIfNoneMatch`.
 
 ```text
 src/Dactro.<Service>/
@@ -49,9 +36,14 @@ src/Dactro.<Service>/
   Models/                       data users pass in and get back
   Internal/                     helpers users never see, one job each
   README.md
-tests/Dactro.<Service>.Tests/
-  Unit/
-tests/Shared/                   test code shared by the projects
+tests/
+  Shared/                       test data shared by every test project
+  UnitTests/
+    Dactro.<Service>.UnitTests/ AWS replaced by test doubles; mirrors src/Dactro.<Service>/
+    Shared/                     helpers for unit tests only
+  IntegrationTests/
+    Dactro.<Service>.IntegrationTests/  runs against the AWS Emulator; one file per client area
+    Shared/                     the emulator connection, for integration tests only
 ```
 
 ## Names
@@ -61,3 +53,12 @@ tests/Shared/                   test code shared by the projects
 - Methods are verbs, and methods that return a `Task` end in `Async`. Lists from AWS are streamed with `IAsyncEnumerable<T>`.
 - Do not reuse a type name of the AWS SDK.
 - Every public type and member has XML comments.
+
+## Integration tests
+
+Integration tests run against [AWS Emulator](https://aws.amazon.com/products/developer-tools/emulator/), the local
+emulator AWS publishes. `./scripts/test.sh` starts one emulator before the run and stops it afterwards, so every test
+shares it. Each test class works in a bucket of its own, so tests never see each other's data. The emulator runs in
+Docker; its image is built once from `scripts/emulator/Dockerfile`, which installs the AWS package only when its
+signature matches the AWS Emulator key. Requests are signed with the emulator's own keys and TLS trusts only its own
+certificate. The emulator does not check IAM policies, so permissions are not tested there.

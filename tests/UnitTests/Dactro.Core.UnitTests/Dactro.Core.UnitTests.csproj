@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Dactro.Core/Dactro.Core.csproj" />
+    <!-- A real client settings class, to check what Core copies into it. -->
+    <PackageReference Include="AWSSDK.SQS" />
+  </ItemGroup>
+</Project>

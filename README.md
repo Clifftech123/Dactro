@@ -75,7 +75,7 @@ With the `Dactro` package, `AddAllAwsServices()` registers every service at once
 | --- | --- | --- |
 | Dactro.Core | `AddDactro(configuration)` | Installed with every service |
 | Dactro | `AddAllAwsServices()` | All the clients below |
-| Dactro.S3 | `AddS3()` | `IAmazonS3` |
+| Dactro.S3 | `AddS3()` | `IS3StorageClient`, `IAmazonS3` |
 | Dactro.DynamoDB | `AddDynamoDB()` | `IAmazonDynamoDB` |
 | Dactro.SQS | `AddSQS()` | `IAmazonSQS` |
 | Dactro.SNS | `AddSNS()` | `IAmazonSimpleNotificationService` |
@@ -92,37 +92,25 @@ With the `Dactro` package, `AddAllAwsServices()` registers every service at once
 
 Dactro uses the standard AWS SDK settings for the region and credentials: environment variables, your AWS profile, or the role of the machine your app runs on. Keep access keys out of source control.
 
-### Upload to S3 with typed settings
+### Store files in S3
 
-Put the bucket names in your configuration:
-
-```json
-{
-  "Storage": { "DocumentsBucket": "contoso-documents" }
-}
-```
+`IS3StorageClient` uploads, downloads, copies, moves, lists and deletes objects, and creates presigned URLs. AWS limits are checked before a request is sent, and AWS errors arrive as `AwsServiceException`.
 
 ```csharp
-using System.ComponentModel.DataAnnotations;
 using Dactro;
 using Dactro.S3;
 
-builder.Services.AddDactro(builder.Configuration)
-    .AddS3<StorageOptions>("Storage");
+builder.Services.AddDactro(builder.Configuration).AddS3();
 
-public sealed class StorageOptions
-{
-    [Required] public string DocumentsBucket { get; set; } = "";
-}
-
-public sealed class DocumentStore(IS3Storage<StorageOptions> storage)
+public sealed class DocumentStore(IS3StorageClient storage)
 {
     public Task SaveAsync(string key, Stream content, CancellationToken cancellationToken) =>
-        storage.Bucket(x => x.DocumentsBucket).UploadAsync(key, content, cancellationToken);
+        storage.UploadAsync("contoso-documents", key, content,
+            new S3UploadOptions { ContentType = "application/pdf", Overwrite = false }, cancellationToken);
 }
 ```
 
-A missing setting stops the app at startup.
+The [S3 guide](docs/s3.md) covers every operation, its options and the IAM permissions it needs.
 
 ### Your own AWS client
 
