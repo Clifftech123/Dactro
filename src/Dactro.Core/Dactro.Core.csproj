@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Typed AWS configuration and registration primitives for Dactro.</Description>
+    <Description>Shared settings, registration and errors for every Dactro package: one place to set the AWS Region, a service URL and retries.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="AWSSDK.Core" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
   </ItemGroup>

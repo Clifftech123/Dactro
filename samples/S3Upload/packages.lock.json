@@ -35,15 +35,6 @@
           "Castle.Core": "5.1.1"
         }
       },
-      "AWSSDK.Core": {
-        "type": "Transitive",
-        "resolved": "4.1.100.2",
-        "contentHash": "RFr59X/zFZuhAVDdUOY3O/WKTobh0DYDGwm4XTQojYEMbXKkkdAfIWBXYC60TIRsFJp7GS1cLKErPpRwB/86SQ==",
-        "dependencies": {
-          "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
-          "System.IO.Hashing": "11.0.0"
-        }
-      },
       "AWSSDK.Extensions.Numerics": {
         "type": "Transitive",
         "resolved": "4.1.100",
@@ -206,6 +197,7 @@
       "dactro.core": {
         "type": "Project",
         "dependencies": {
+          "AWSSDK.Core": "[4.1.100.3, )",
           "Microsoft.Extensions.Options.ConfigurationExtensions": "[10.0.12, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.12, )"
         }
@@ -215,6 +207,16 @@
         "dependencies": {
           "AWSSDK.S3": "[4.1.100.2, )",
           "Dactro.Core": "[0.1.0-alpha.1, )"
+        }
+      },
+      "AWSSDK.Core": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.100.3, )",
+        "resolved": "4.1.100.3",
+        "contentHash": "tt2X1DJ07KJYHZJLZX8hRBYBDubYq9rm41SZco+yZT5IeLHL3ucAT6CG24TG80nyMb/Y/G1Mti6DxgK2hgVxqg==",
+        "dependencies": {
+          "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
+          "System.IO.Hashing": "11.0.0"
         }
       },
       "AWSSDK.S3": {

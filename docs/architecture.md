@@ -15,7 +15,7 @@ graph TD
   Modules --> AWS
 ```
 
-Dactro.Core exposes AddAwsClient for application-defined SDK factories. The full package composes ten lazy client registrations. Every module is independently installable. The full package excludes test, CLI and dashboard dependencies.
+Dactro.Core holds the settings every client shares, read from the `Dactro` section: Region, service URL and retries. They are checked at startup and copied into each SDK client config through AddAwsClient. AWS errors surface as AwsServiceException with the status, error code and request ID. The full package composes ten lazy client registrations. Every module is independently installable. The full package excludes test, CLI and dashboard dependencies.
 
 Core binds a required section to a typed options class using the [.NET options pattern](https://learn.microsoft.com/en-us/dotnet/core/extensions/options). A missing section fails registration. Data annotations are checked at host startup or on first options access. Annotate required resources explicitly. These checks cannot establish ownership, existence, bucket naming compliance or permissions. Use one options type per section. Multiple sections bound to the same type share default options and are unsupported.
 

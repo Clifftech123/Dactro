@@ -5,3 +5,8 @@ end_of_line = lf
 indent_style = space
 indent_size = 4
 insert_final_newline = true
+
+# Configuration and Errors only group files. Their types stay in the package's root namespace, so users need
+# one using directive (https://learn.microsoft.com/dotnet/csharp/fundamentals/program-structure/program-organization).
+[src/**/{Configuration,Errors}/*.cs]
+dotnet_diagnostic.IDE0130.severity = none
