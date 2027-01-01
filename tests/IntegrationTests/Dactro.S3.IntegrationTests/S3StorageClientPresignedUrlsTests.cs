@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Dactro.S3.IntegrationTests.Infrastructure;
 using Dactro.Testing;
 
@@ -121,5 +122,124 @@ public sealed class S3StorageClientPresignedUrlsTests(AwsEmulator emulator) : S3
         response.EnsureSuccessStatusCode();
         Assert.Equal("exact", await ReadAsync(key));
         Assert.False(await Client.ExistsAsync(BucketName, "users/admin/upload.txt"));
+    }
+
+    [Fact]
+    public async Task GenerateDownloadUrlAsync_ContentDisposition_DownloadReturnsThatHeader()
+    {
+        var key = NewKey();
+        await Client.UploadAsync(BucketName, key, Content("report"));
+        var url = await Client.GenerateDownloadUrlAsync(BucketName, key, TimeSpan.FromMinutes(5),
+            new S3DownloadUrlOptions { ContentDisposition = "attachment; filename=\"report.txt\"", ContentType = "text/plain" });
+        using var http = Emulator.CreateHttpClient();
+
+        using var response = await http.GetAsync(url);
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("attachment; filename=\"report.txt\"", response.Content.Headers.ContentDisposition!.ToString());
+        Assert.Equal("text/plain", response.Content.Headers.ContentType!.MediaType);
+    }
+
+    [Fact]
+    public async Task GenerateDownloadUrlAsync_VersionId_DownloadsThatVersion()
+    {
+        await EnableVersioningAsync();
+        var key = NewKey();
+        var first = await Client.UploadAsync(BucketName, key, Content("first"));
+        await Client.UploadAsync(BucketName, key, Content("second"));
+        var url = await Client.GenerateDownloadUrlAsync(BucketName, key, TimeSpan.FromMinutes(5),
+            new S3DownloadUrlOptions { VersionId = first.VersionId });
+        using var http = Emulator.CreateHttpClient();
+
+        Assert.Equal("first", await http.GetStringAsync(url));
+    }
+
+    [Fact]
+    public async Task GenerateUploadUrlAsync_SignedContentType_AcceptsOnlyThatContentType()
+    {
+        var key = NewKey();
+        var url = await Client.GenerateUploadUrlAsync(BucketName, key, TimeSpan.FromMinutes(5),
+            new S3UploadUrlOptions { ContentType = "image/png" });
+        using var http = Emulator.CreateHttpClient();
+
+        using var wrong = await http.PutAsync(url, new StringContent("x", Encoding.UTF8, "text/html"));
+        using var right = await http.PutAsync(url, new ByteArrayContent([1, 2, 3])
+        {
+            Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png") },
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, wrong.StatusCode);
+        right.EnsureSuccessStatusCode();
+        Assert.Equal("image/png", (await Client.GetPropertiesAsync(BucketName, key)).ContentType);
+    }
+
+    [Fact]
+    public async Task GeneratePresignedPostAsync_FormWithinLimits_UploadsWithContentTypeAndMetadata()
+    {
+        var key = NewKey();
+        var options = new S3PresignedPostOptions { ContentType = "image/png", MaximumSize = 1024 };
+        options.Metadata["uploader"] = "web";
+        var post = await Client.GeneratePresignedPostAsync(BucketName, key, TimeSpan.FromMinutes(5), options);
+
+        using var response = await PostFormAsync(post, post.Fields, new byte[100]);
+
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var properties = await Client.GetPropertiesAsync(BucketName, key);
+        Assert.Equal(("image/png", 100L), (properties.ContentType, properties.ContentLength));
+        Assert.Equal("web", properties.Metadata["uploader"]);
+    }
+
+    [Fact]
+    public async Task GeneratePresignedPostAsync_FileLargerThanMaximum_IsRejected()
+    {
+        var key = NewKey();
+        var post = await Client.GeneratePresignedPostAsync(BucketName, key, TimeSpan.FromMinutes(5),
+            new S3PresignedPostOptions { MaximumSize = 10 });
+
+        using var response = await PostFormAsync(post, post.Fields, new byte[11]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(await Client.ExistsAsync(BucketName, key));
+    }
+
+    [Fact]
+    public async Task GeneratePresignedPostAsync_ContentTypeChangedInTheForm_IsRejected()
+    {
+        var key = NewKey();
+        var post = await Client.GeneratePresignedPostAsync(BucketName, key, TimeSpan.FromMinutes(5),
+            new S3PresignedPostOptions { ContentType = "image/png" });
+        var fields = post.Fields.ToDictionary();
+        fields["Content-Type"] = "text/html";
+
+        using var response = await PostFormAsync(post, fields, new byte[5]);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.False(await Client.ExistsAsync(BucketName, key));
+    }
+
+    [Fact]
+    public async Task GeneratePresignedPostAsync_KeyChangedInTheForm_IsRejected()
+    {
+        var key = NewKey();
+        var post = await Client.GeneratePresignedPostAsync(BucketName, key, TimeSpan.FromMinutes(5));
+        var fields = post.Fields.ToDictionary();
+        fields["key"] = "somewhere/else.txt";
+
+        using var response = await PostFormAsync(post, fields, new byte[5]);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.False(await Client.ExistsAsync(BucketName, "somewhere/else.txt"));
+    }
+
+    private async Task<HttpResponseMessage> PostFormAsync(S3PresignedPost post,
+        IReadOnlyDictionary<string, string> fields, byte[] file)
+    {
+        using var http = Emulator.CreateHttpClient();
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields)
+            form.Add(new StringContent(value), name);
+        // The file is the last field, as AWS requires.
+        form.Add(new ByteArrayContent(file), "file", "upload.bin");
+        return await http.PostAsync(post.Url, form);
     }
 }

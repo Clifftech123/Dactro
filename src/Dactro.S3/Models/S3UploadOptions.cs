@@ -77,4 +77,9 @@ public sealed class S3UploadOptions
     /// Precondition Failed, so a newer write is never lost.
     /// </summary>
     public string? IfMatch { get; set; }
+
+    /// <summary>
+    /// Gets the <see cref="S3TransferOptions"/> that decide when content is uploaded in parts, and how.
+    /// </summary>
+    public S3TransferOptions Transfer { get; } = new();
 }

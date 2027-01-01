@@ -55,4 +55,15 @@ public sealed class S3CopyOptions
     /// Gets or sets the ID or ARN of the AWS KMS key, used with <see cref="ServerSideEncryptionMethod.AWSKMS"/>.
     /// </summary>
     public string? KmsKeyId { get; set; }
+
+    /// <summary>
+    /// Gets the <see cref="S3TransferOptions"/> for a source larger than one copy request takes. A source up to
+    /// <see cref="S3TransferOptions.MultipartThreshold"/>, 5 GiB by default, is copied in one request; a larger one
+    /// is copied in parts of at least <see cref="S3TransferOptions.PartSize"/>, 512 MiB by default, inside AWS.
+    /// </summary>
+    public S3TransferOptions Transfer { get; } = new()
+    {
+        MultipartThreshold = S3TransferOptions.MaximumPartSize,
+        PartSize = 512L * 1024 * 1024,
+    };
 }

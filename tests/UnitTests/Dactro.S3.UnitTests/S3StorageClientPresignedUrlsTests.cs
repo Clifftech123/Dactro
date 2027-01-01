@@ -70,7 +70,7 @@ public sealed class S3StorageClientPresignedUrlsTests
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _client.GenerateDownloadUrlAsync("", _faker.Key(), TimeSpan.FromMinutes(5)));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _client.GenerateDownloadUrlAsync(
-            _faker.BucketName(), _faker.Key(), TimeSpan.FromMinutes(5), new CancellationToken(true)));
+            _faker.BucketName(), _faker.Key(), TimeSpan.FromMinutes(5), cancellationToken: new CancellationToken(true)));
 
         _sdk.VerifyNoOtherCalls();
     }

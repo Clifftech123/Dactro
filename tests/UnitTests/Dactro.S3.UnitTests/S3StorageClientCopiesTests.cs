@@ -15,11 +15,16 @@ public sealed class S3StorageClientCopiesTests
 
     public S3StorageClientCopiesTests() => _client = new S3StorageClient(_sdk.Object);
 
+    private void SetupSource(long size = 1024, string etag = "\"src\"") =>
+        _sdk.Setup(s => s.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), CancellationToken.None))
+            .ReturnsAsync(new GetObjectMetadataResponse { ContentLength = size, ETag = etag });
+
     [Fact]
     public async Task CopyAsync_NoOptions_CopiesSourceMetadataAndTags()
     {
         var (sourceBucket, sourceKey) = (_faker.BucketName(), _faker.Key());
         var (destinationBucket, destinationKey) = (_faker.BucketName(), _faker.Key());
+        SetupSource();
         CopyObjectRequest? sent = null;
         _sdk.Setup(s => s.CopyObjectAsync(It.IsAny<CopyObjectRequest>(), CancellationToken.None))
             .Callback<CopyObjectRequest, CancellationToken>((request, _) => sent = request)
@@ -38,6 +43,7 @@ public sealed class S3StorageClientCopiesTests
     [Fact]
     public async Task CopyAsync_MetadataAndTagsGiven_ReplacesThem()
     {
+        SetupSource();
         CopyObjectRequest? sent = null;
         _sdk.Setup(s => s.CopyObjectAsync(It.IsAny<CopyObjectRequest>(), CancellationToken.None))
             .Callback<CopyObjectRequest, CancellationToken>((request, _) => sent = request)
@@ -265,5 +271,106 @@ public sealed class S3StorageClientCopiesTests
 
         _sdk.Verify(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task CopyAsync_SourceOver5Gibibytes_CopiesInPartsTiedToTheSourceETag()
+    {
+        const long size = 6L * 1024 * 1024 * 1024;
+        var (bucket, key) = (_faker.BucketName(), _faker.Key());
+        var source = new GetObjectMetadataResponse { ContentLength = size, ETag = "\"big\"" };
+        source.Headers.ContentType = "video/mp4";
+        source.Metadata.Add("camera", "front");
+        _sdk.Setup(s => s.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), CancellationToken.None))
+            .ReturnsAsync(source);
+        InitiateMultipartUploadRequest? started = null;
+        _sdk.Setup(s => s.InitiateMultipartUploadAsync(It.IsAny<InitiateMultipartUploadRequest>(),
+                CancellationToken.None))
+            .Callback<InitiateMultipartUploadRequest, CancellationToken>((request, _) => started = request)
+            .ReturnsAsync(new InitiateMultipartUploadResponse { UploadId = "u1" });
+        var parts = new System.Collections.Concurrent.ConcurrentBag<CopyPartRequest>();
+        _sdk.Setup(s => s.CopyPartAsync(It.IsAny<CopyPartRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<CopyPartRequest, CancellationToken>((request, _) => parts.Add(request))
+            .ReturnsAsync((CopyPartRequest request, CancellationToken _) =>
+                new CopyPartResponse { ETag = $"\"p{request.PartNumber}\"" });
+        CompleteMultipartUploadRequest? completed = null;
+        _sdk.Setup(s => s.CompleteMultipartUploadAsync(It.IsAny<CompleteMultipartUploadRequest>(),
+                CancellationToken.None))
+            .Callback<CompleteMultipartUploadRequest, CancellationToken>((request, _) => completed = request)
+            .ReturnsAsync(new CompleteMultipartUploadResponse { ETag = "\"copy-12\"" });
+
+        var result = await _client.CopyAsync(bucket, key, _faker.BucketName(), _faker.Key());
+
+        // 6 GiB in the default 512 MiB parts is 12 parts covering every byte once.
+        var ordered = parts.OrderBy(part => part.PartNumber).ToList();
+        Assert.Equal(12, ordered.Count);
+        Assert.Equal(0, ordered[0].FirstByte);
+        Assert.Equal(size - 1, ordered[^1].LastByte);
+        Assert.All(ordered.Zip(ordered.Skip(1)), pair => Assert.Equal(pair.First.LastByte + 1, pair.Second.FirstByte));
+        Assert.All(ordered, part => Assert.Equal("\"big\"", Assert.Single(part.ETagToMatch)));
+        Assert.Equal("video/mp4", started!.ContentType);
+        Assert.Equal("front", started.Metadata["camera"]);
+        Assert.Equal(Enumerable.Range(1, 12), completed!.PartETags.Select(part => part.PartNumber ?? 0));
+        Assert.Equal("\"copy-12\"", result.ETag);
+    }
+
+    [Fact]
+    public async Task CopyAsync_PartFailsDuringCopyInParts_AbortsTheUpload()
+    {
+        _sdk.Setup(s => s.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), CancellationToken.None))
+            .ReturnsAsync(new GetObjectMetadataResponse { ContentLength = 6L * 1024 * 1024 * 1024, ETag = "\"big\"" });
+        _sdk.Setup(s => s.InitiateMultipartUploadAsync(It.IsAny<InitiateMultipartUploadRequest>(),
+                CancellationToken.None))
+            .ReturnsAsync(new InitiateMultipartUploadResponse { UploadId = "u1" });
+        _sdk.Setup(s => s.CopyPartAsync(It.IsAny<CopyPartRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("changed")
+            {
+                StatusCode = HttpStatusCode.PreconditionFailed,
+                ErrorCode = "PreconditionFailed",
+            });
+        AbortMultipartUploadRequest? aborted = null;
+        _sdk.Setup(s => s.AbortMultipartUploadAsync(It.IsAny<AbortMultipartUploadRequest>(), CancellationToken.None))
+            .Callback<AbortMultipartUploadRequest, CancellationToken>((request, _) => aborted = request)
+            .ReturnsAsync(new AbortMultipartUploadResponse());
+
+        var error = await Assert.ThrowsAsync<AwsServiceException>(() =>
+            _client.CopyAsync(_faker.BucketName(), _faker.Key(), _faker.BucketName(), _faker.Key()));
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, error.StatusCode);
+        Assert.Equal("u1", aborted!.UploadId);
+    }
+
+    [Fact]
+    public async Task SetMetadataAsync_ObjectOver5Gibibytes_CopiesItOntoItselfInPartsWithTheNewMetadata()
+    {
+        var (bucket, key) = (_faker.BucketName(), _faker.Key());
+        var current = new GetObjectMetadataResponse
+        {
+            ContentLength = 6L * 1024 * 1024 * 1024,
+            ETag = "\"big\"",
+            StorageClass = S3StorageClass.StandardInfrequentAccess,
+        };
+        current.Headers.ContentType = "video/mp4";
+        current.Metadata.Add("old", "value");
+        _sdk.Setup(s => s.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), CancellationToken.None))
+            .ReturnsAsync(current);
+        InitiateMultipartUploadRequest? started = null;
+        _sdk.Setup(s => s.InitiateMultipartUploadAsync(It.IsAny<InitiateMultipartUploadRequest>(),
+                CancellationToken.None))
+            .Callback<InitiateMultipartUploadRequest, CancellationToken>((request, _) => started = request)
+            .ReturnsAsync(new InitiateMultipartUploadResponse { UploadId = "u1" });
+        _sdk.Setup(s => s.CopyPartAsync(It.IsAny<CopyPartRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CopyPartResponse { ETag = "\"p\"" });
+        _sdk.Setup(s => s.CompleteMultipartUploadAsync(It.IsAny<CompleteMultipartUploadRequest>(),
+                CancellationToken.None))
+            .ReturnsAsync(new CompleteMultipartUploadResponse { ETag = "\"new\"" });
+
+        await _client.SetMetadataAsync(bucket, key, new Dictionary<string, string> { ["stage"] = "final" });
+
+        Assert.Equal((bucket, key), (started!.BucketName, started.Key));
+        Assert.Equal("video/mp4", started.ContentType);
+        Assert.Equal(S3StorageClass.StandardInfrequentAccess, started.StorageClass);
+        Assert.Equal("final", started.Metadata["stage"]);
+        Assert.DoesNotContain("x-amz-meta-old", started.Metadata.Keys);
     }
 }

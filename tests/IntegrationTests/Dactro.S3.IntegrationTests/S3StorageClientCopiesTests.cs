@@ -357,4 +357,96 @@ public sealed class S3StorageClientCopiesTests(AwsEmulator emulator) : S3BucketT
 
         Assert.Equal("only copy", await ReadAsync(key));
     }
+
+    [Fact]
+    public async Task CopyAsync_SourceAboveThreshold_CopiesInPartsWithHeadersMetadataAndTags()
+    {
+        var source = NewKey();
+        var content = Faker.Random.Bytes(12 * 1024 * 1024);
+        var upload = new S3UploadOptions { ContentType = "video/mp4", CacheControl = "max-age=5" };
+        upload.Metadata["camera"] = "front";
+        upload.Tags["kind"] = "video";
+        await Client.UploadAsync(BucketName, source, new MemoryStream(content), upload);
+        var destination = NewKey();
+
+        await Client.CopyAsync(BucketName, source, BucketName, destination, InParts(new S3CopyOptions()));
+
+        await using var download = await Client.DownloadAsync(BucketName, destination);
+        using var copy = new MemoryStream();
+        await download.Content.CopyToAsync(copy);
+        Assert.Equal(content, copy.ToArray());
+        Assert.Equal("video/mp4", download.ContentType);
+        Assert.Equal("max-age=5", download.CacheControl);
+        Assert.Equal("front", download.Metadata["camera"]);
+        Assert.Equal(3, (await Client.GetAttributesAsync(BucketName, destination)).PartsCount);
+        var tags = await Sdk.GetObjectTaggingAsync(new GetObjectTaggingRequest { BucketName = BucketName, Key = destination });
+        Assert.Equal(("kind", "video"), (Assert.Single(tags.Tagging).Key, tags.Tagging[0].Value));
+    }
+
+    [Fact]
+    public async Task CopyAsync_InPartsWithReplacedMetadata_UsesTheNewMetadata()
+    {
+        var source = NewKey();
+        await Client.UploadAsync(BucketName, source, new MemoryStream(Faker.Random.Bytes(6 * 1024 * 1024)),
+            new S3UploadOptions { ContentType = "video/mp4" });
+        var destination = NewKey();
+        var options = InParts(new S3CopyOptions { ContentType = "application/octet-stream" });
+        options.Metadata["stage"] = "archived";
+
+        await Client.CopyAsync(BucketName, source, BucketName, destination, options);
+
+        var properties = await Client.GetPropertiesAsync(BucketName, destination);
+        Assert.Equal("application/octet-stream", properties.ContentType);
+        Assert.Equal("archived", Assert.Single(properties.Metadata).Value);
+    }
+
+    [Fact]
+    public async Task CopyAsync_InPartsWithStaleSourceIfMatch_ThrowsPreconditionFailedAndLeavesNoUpload()
+    {
+        var source = NewKey();
+        await Client.UploadAsync(BucketName, source, new MemoryStream(Faker.Random.Bytes(6 * 1024 * 1024)));
+
+        var error = await Assert.ThrowsAsync<AwsServiceException>(() => Client.CopyAsync(BucketName, source,
+            BucketName, NewKey(), InParts(new S3CopyOptions { SourceIfMatch = "\"0000\"" })));
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, error.StatusCode);
+        Assert.Empty(await Client.GetMultipartUploadsAsync(BucketName).ToListAsync());
+    }
+
+    [Fact]
+    public async Task CopyAsync_InPartsWithOverwriteFalseOverExistingKey_ThrowsPreconditionFailedAndKeepsObject()
+    {
+        var source = NewKey();
+        var destination = NewKey();
+        await Client.UploadAsync(BucketName, source, new MemoryStream(Faker.Random.Bytes(6 * 1024 * 1024)));
+        await Client.UploadAsync(BucketName, destination, Content("keep"));
+
+        var error = await Assert.ThrowsAsync<AwsServiceException>(() => Client.CopyAsync(BucketName, source,
+            BucketName, destination, InParts(new S3CopyOptions { Overwrite = false })));
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, error.StatusCode);
+        Assert.Equal("keep", await ReadAsync(destination));
+        Assert.Empty(await Client.GetMultipartUploadsAsync(BucketName).ToListAsync());
+    }
+
+    [Fact]
+    public async Task MoveAsync_SourceAboveThreshold_CopiesInPartsAndDeletesTheSource()
+    {
+        var source = NewKey();
+        var destination = NewKey();
+        var content = Faker.Random.Bytes(6 * 1024 * 1024);
+        await Client.UploadAsync(BucketName, source, new MemoryStream(content));
+
+        await Client.MoveAsync(BucketName, source, BucketName, destination, InParts(new S3CopyOptions()));
+
+        Assert.False(await Client.ExistsAsync(BucketName, source));
+        Assert.Equal(content.Length, (await Client.GetPropertiesAsync(BucketName, destination)).ContentLength);
+    }
+
+    private static S3CopyOptions InParts(S3CopyOptions options)
+    {
+        options.Transfer.MultipartThreshold = 5 * 1024 * 1024;
+        options.Transfer.PartSize = 5 * 1024 * 1024;
+        return options;
+    }
 }

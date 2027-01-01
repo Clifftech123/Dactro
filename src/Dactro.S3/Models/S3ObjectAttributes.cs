@@ -11,7 +11,8 @@ public sealed class S3ObjectAttributes
     public long? Size { get; init; }
 
     /// <summary>
-    /// Gets the entity tag of the object, which changes when its content changes.
+    /// Gets the entity tag of the object, which changes when its content changes. It is in quotes, like every other
+    /// ETag, so it can be compared with them and sent back as a condition.
     /// </summary>
     public string? ETag { get; init; }
 

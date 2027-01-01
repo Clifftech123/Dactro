@@ -11,6 +11,12 @@ public sealed class S3DownloadOptions
     public S3ByteRange? Range { get; set; }
 
     /// <summary>
+    /// Gets or sets the part to download, from 1 to 10,000, of an object uploaded in parts. Set it or
+    /// <see cref="Range"/>, not both.
+    /// </summary>
+    public int? PartNumber { get; set; }
+
+    /// <summary>
     /// Gets or sets the version to download. When it is not set, the current version is downloaded. Needs the
     /// <c>s3:GetObjectVersion</c> permission.
     /// </summary>

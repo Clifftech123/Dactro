@@ -120,10 +120,21 @@ public sealed class S3StorageClientPropertiesTests
 
         Assert.Equal(5, sent!.ObjectAttributes.Count);
         Assert.Equal(512, attributes.Size);
-        Assert.Equal("abc", attributes.ETag);
+        Assert.Equal("\"abc\"", attributes.ETag);
         Assert.Equal(S3StorageClass.Standard, attributes.StorageClass);
         Assert.Equal("AAAAAAAAAAA=", Assert.Single(attributes.Checksums, c => c.Key == "CRC64NVME").Value);
         Assert.Equal(2, attributes.PartsCount);
+    }
+
+    [Fact]
+    public async Task GetAttributesAsync_QuotedETag_KeepsItAsIs()
+    {
+        _sdk.Setup(s => s.GetObjectAttributesAsync(It.IsAny<GetObjectAttributesRequest>(), CancellationToken.None))
+            .ReturnsAsync(new GetObjectAttributesResponse { ETag = "\"abc\"" });
+
+        var attributes = await _client.GetAttributesAsync(_faker.BucketName(), _faker.Key());
+
+        Assert.Equal("\"abc\"", attributes.ETag);
     }
 
     [Theory]

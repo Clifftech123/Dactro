@@ -5,7 +5,7 @@ namespace Dactro.S3;
 /// </summary>
 public sealed class S3Download : IDisposable, IAsyncDisposable
 {
-    private readonly GetObjectResponse _response;
+    private readonly IDisposable _response;
 
     internal S3Download(GetObjectResponse response)
     {
@@ -13,6 +13,23 @@ public sealed class S3Download : IDisposable, IAsyncDisposable
         Content = response.ResponseStream;
         ContentType = response.Headers.ContentType;
         ContentLength = response.ContentLength;
+        ContentRange = response.ContentRange;
+        CacheControl = response.Headers.CacheControl;
+        ContentDisposition = response.Headers.ContentDisposition;
+        ContentEncoding = response.Headers.ContentEncoding;
+        LastModified = response.LastModified.ToUtcDateTimeOffset();
+        ETag = response.ETag;
+        VersionId = response.VersionId;
+        StorageClass = response.StorageClass;
+        Metadata = response.Metadata.ToReadOnlyDictionary();
+    }
+
+    internal S3Download(TransferUtilityOpenStreamResponse response)
+    {
+        _response = response;
+        Content = response.ResponseStream;
+        ContentType = response.Headers.ContentType;
+        ContentLength = response.Headers.ContentLength;
         ContentRange = response.ContentRange;
         CacheControl = response.Headers.CacheControl;
         ContentDisposition = response.Headers.ContentDisposition;

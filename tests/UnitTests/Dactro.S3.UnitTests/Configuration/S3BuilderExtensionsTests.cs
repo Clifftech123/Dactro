@@ -17,7 +17,7 @@ public sealed class S3BuilderExtensionsTests
         ClientRegistrationAssert.KeepsTheApplicationClient<IAmazonS3>(builder => builder.AddS3());
 
     [Fact]
-    public void AddS3_CalledTwice_RegistersOneStorageClientOnTheSdkClient()
+    public void AddS3_CalledTwice_RegistersOneStorageAndBucketClientOnTheSdkClient()
     {
         var builder = Host.CreateEmptyApplicationBuilder(null);
         var sdk = Mock.Of<IAmazonS3>();
@@ -26,8 +26,10 @@ public sealed class S3BuilderExtensionsTests
         builder.Services.AddDactro(builder.Configuration).AddS3().AddS3();
 
         Assert.Single(builder.Services, d => d.ServiceType == typeof(IS3StorageClient));
+        Assert.Single(builder.Services, d => d.ServiceType == typeof(IS3BucketClient));
         using var host = builder.Build();
         Assert.IsType<S3StorageClient>(host.Services.GetRequiredService<IS3StorageClient>());
+        Assert.IsType<S3BucketClient>(host.Services.GetRequiredService<IS3BucketClient>());
         Assert.Same(sdk, host.Services.GetRequiredService<IAmazonS3>());
     }
 
@@ -42,6 +44,19 @@ public sealed class S3BuilderExtensionsTests
 
         using var host = builder.Build();
         Assert.Same(storage, host.Services.GetRequiredService<IS3StorageClient>());
+    }
+
+    [Fact]
+    public void AddS3_ApplicationRegisteredBucketClient_KeepsApplicationBucketClient()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(null);
+        var buckets = Mock.Of<IS3BucketClient>();
+        builder.Services.AddSingleton(buckets);
+
+        builder.Services.AddDactro(builder.Configuration).AddS3();
+
+        using var host = builder.Build();
+        Assert.Same(buckets, host.Services.GetRequiredService<IS3BucketClient>());
     }
 
     [Fact]
