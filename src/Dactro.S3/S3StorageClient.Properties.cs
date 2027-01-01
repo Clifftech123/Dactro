@@ -1,5 +1,3 @@
-using System.Net;
-
 namespace Dactro.S3;
 
 public sealed partial class S3StorageClient

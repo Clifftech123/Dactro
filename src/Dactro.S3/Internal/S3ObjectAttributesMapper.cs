@@ -7,36 +7,22 @@ internal static class S3ObjectAttributesMapper
 {
     internal static S3ObjectAttributes ToS3ObjectAttributes(GetObjectAttributesResponse response)
     {
-        var checksums = new Dictionary<string, string>();
-        if (response.Checksum is { } checksum)
-        {
-            Add(checksums, "CRC32", checksum.ChecksumCRC32);
-            Add(checksums, "CRC32C", checksum.ChecksumCRC32C);
-            Add(checksums, "CRC64NVME", checksum.ChecksumCRC64NVME);
-            Add(checksums, "SHA1", checksum.ChecksumSHA1);
-            Add(checksums, "SHA256", checksum.ChecksumSHA256);
-            Add(checksums, "SHA512", checksum.ChecksumSHA512);
-            Add(checksums, "MD5", checksum.ChecksumMD5);
-            Add(checksums, "XXHASH64", checksum.ChecksumXXHASH64);
-            Add(checksums, "XXHASH3", checksum.ChecksumXXHASH3);
-            Add(checksums, "XXHASH128", checksum.ChecksumXXHASH128);
-        }
-
+        var checksum = response.Checksum;
         return new S3ObjectAttributes
         {
             Size = response.ObjectSize,
-            ETag = response.ETag,
+            // GetObjectAttributes leaves the quotes off the ETag that every other response has.
+            ETag = response.ETag is { Length: > 0 } etag && etag[0] != '"' ? $"\"{etag}\"" : response.ETag,
             LastModified = response.LastModified.ToUtcDateTimeOffset(),
             VersionId = response.VersionId,
             StorageClass = response.StorageClass,
-            Checksums = checksums,
+            Checksums = checksum is null
+                ? new Dictionary<string, string>()
+                : S3ChecksumsMapper.ToChecksums(checksum.ChecksumCRC32, checksum.ChecksumCRC32C,
+                    checksum.ChecksumCRC64NVME, checksum.ChecksumSHA1, checksum.ChecksumSHA256, checksum.ChecksumSHA512,
+                    checksum.ChecksumMD5, checksum.ChecksumXXHASH64, checksum.ChecksumXXHASH3,
+                    checksum.ChecksumXXHASH128),
             PartsCount = response.ObjectParts?.TotalPartsCount,
         };
-    }
-
-    private static void Add(Dictionary<string, string> checksums, string algorithm, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-            checksums[algorithm] = value;
     }
 }

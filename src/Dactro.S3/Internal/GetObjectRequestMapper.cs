@@ -16,6 +16,7 @@ internal static class GetObjectRequestMapper
             EtagToNotMatch = options?.IfNoneMatch,
             ModifiedSinceDate = options?.IfModifiedSince?.UtcDateTime,
             UnmodifiedSinceDate = options?.IfUnmodifiedSince?.UtcDateTime,
+            PartNumber = options?.PartNumber,
         };
         if (options?.Range is { } range)
             request.ByteRange = new ByteRange(range.Start, range.End);

@@ -75,7 +75,7 @@ With the `Dactro` package, `AddAllAwsServices()` registers every service at once
 | --- | --- | --- |
 | Dactro.Core | `AddDactro(configuration)` | Installed with every service |
 | Dactro | `AddAllAwsServices()` | All the clients below |
-| Dactro.S3 | `AddS3()` | `IS3StorageClient`, `IAmazonS3` |
+| Dactro.S3 | `AddS3()` | `IS3StorageClient`, `IS3BucketClient`, `IAmazonS3` |
 | Dactro.DynamoDB | `AddDynamoDB()` | `IAmazonDynamoDB` |
 | Dactro.SQS | `AddSQS()` | `IAmazonSQS` |
 | Dactro.SNS | `AddSNS()` | `IAmazonSimpleNotificationService` |
@@ -94,7 +94,7 @@ Dactro uses the standard AWS SDK settings for the region and credentials: enviro
 
 ### Store files in S3
 
-`IS3StorageClient` uploads, downloads, copies, moves, lists and deletes objects, and creates presigned URLs. AWS limits are checked before a request is sent, and AWS errors arrive as `AwsServiceException`.
+`IS3StorageClient` uploads and downloads objects of any size, transfers directories, copies, moves, lists and deletes objects, manages their versions, tags, ACLs, Object Lock and annotations, and creates presigned URLs and forms. `IS3BucketClient` creates, lists and deletes buckets and manages every bucket setting. AWS limits are checked before a request is sent, and AWS errors arrive as `AwsServiceException`.
 
 ```csharp
 using Dactro;

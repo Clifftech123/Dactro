@@ -20,12 +20,15 @@ public abstract class S3BucketTestBase(AwsEmulator emulator) : IAsyncLifetime
 
     protected S3StorageClient Client { get; private set; } = null!;
 
+    protected S3BucketClient Buckets { get; private set; } = null!;
+
     protected string BucketName { get; } = $"dactro-it-{Guid.NewGuid():N}";
 
     public virtual async Task InitializeAsync()
     {
         await Sdk.PutBucketAsync(BucketName);
         Client = new S3StorageClient(Sdk);
+        Buckets = new S3BucketClient(Sdk);
     }
 
     public async Task DisposeAsync()
@@ -52,15 +55,31 @@ public abstract class S3BucketTestBase(AwsEmulator emulator) : IAsyncLifetime
             VersioningConfig = new S3BucketVersioningConfig { Status = VersionStatus.Enabled },
         });
 
-    protected async Task<string> CreateBucketAsync()
+    protected async Task<string> CreateBucketAsync(bool objectLock = false)
     {
         var name = $"dactro-it-{Guid.NewGuid():N}";
-        await Sdk.PutBucketAsync(name);
+        await Sdk.PutBucketAsync(new PutBucketRequest { BucketName = name, ObjectLockEnabledForBucket = objectLock });
+        if (objectLock)
+            _objectLockBuckets.Add(name);
         _extraBuckets.Add(name);
         return name;
     }
 
+    // A bucket a test creates through the clients, removed with the others afterwards.
+    protected string NewBucketName(bool objectLock = false)
+    {
+        var name = $"dactro-it-{Guid.NewGuid():N}";
+        _extraBuckets.Add(name);
+        if (objectLock)
+            _objectLockBuckets.Add(name);
+        return name;
+    }
+
+    protected void TrackBucket(string bucketName) => _extraBuckets.Add(bucketName);
+
     private readonly List<string> _extraBuckets = [];
+
+    private readonly HashSet<string> _objectLockBuckets = [];
 
     private async Task EmptyAndDeleteBucketAsync(string bucketName)
     {
@@ -71,13 +90,22 @@ public abstract class S3BucketTestBase(AwsEmulator emulator) : IAsyncLifetime
 
     private async Task EmptyAndDeleteAsync(string bucketName)
     {
+        if (!await Buckets.ExistsAsync(bucketName))
+            return;
         var request = new ListVersionsRequest { BucketName = bucketName };
         ListVersionsResponse page;
         do
         {
             page = await Sdk.ListVersionsAsync(request);
             foreach (var version in page.Versions ?? [])
-                await Sdk.DeleteObjectAsync(bucketName, version.Key, version.VersionId);
+                await Sdk.DeleteObjectAsync(new DeleteObjectRequest
+                {
+                    BucketName = bucketName,
+                    Key = version.Key,
+                    VersionId = version.VersionId,
+                    // Only an Object Lock bucket takes the bypass header; it lifts governance retention there.
+                    BypassGovernanceRetention = _objectLockBuckets.Contains(bucketName) ? true : null,
+                });
             request.KeyMarker = page.NextKeyMarker;
             request.VersionIdMarker = page.NextVersionIdMarker;
         }

@@ -226,12 +226,12 @@ public sealed class S3StorageClientUploadsTests
     }
 
     [Fact]
-    public async Task UploadAsync_ContentOver5Gigabytes_ThrowsArgumentException()
+    public async Task UploadAsync_ContentOverTenThousandPartsOf5Gibibytes_ThrowsArgumentException()
     {
         var content = new Mock<Stream>();
         content.SetupGet(s => s.CanRead).Returns(true);
         content.SetupGet(s => s.CanSeek).Returns(true);
-        content.SetupGet(s => s.Length).Returns(5L * 1024 * 1024 * 1024 + 1);
+        content.SetupGet(s => s.Length).Returns(10_000L * 5 * 1024 * 1024 * 1024 + 1);
         content.SetupGet(s => s.Position).Returns(0);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
@@ -240,15 +240,38 @@ public sealed class S3StorageClientUploadsTests
         _sdk.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task UploadAsync_StreamThatCannotSeek_ThrowsArgumentException()
+    [Theory]
+    [InlineData(-1L, 8L * 1024 * 1024, 4)]
+    [InlineData(5L * 1024 * 1024 * 1024 + 1, 8L * 1024 * 1024, 4)]
+    [InlineData(16L * 1024 * 1024, 5L * 1024 * 1024 - 1, 4)]
+    [InlineData(16L * 1024 * 1024, 5L * 1024 * 1024 * 1024 + 1, 4)]
+    [InlineData(16L * 1024 * 1024, 8L * 1024 * 1024, 0)]
+    public async Task UploadAsync_InvalidTransferOptions_ThrowsArgumentException(long threshold, long partSize,
+        int concurrency)
     {
-        using var content = new ForwardOnlyStream(_faker.Random.Bytes(32));
+        var options = new S3UploadOptions();
+        options.Transfer.MultipartThreshold = threshold;
+        options.Transfer.PartSize = partSize;
+        options.Transfer.MaximumConcurrency = concurrency;
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _client.UploadAsync(_faker.BucketName(), _faker.Key(), content));
+            _client.UploadAsync(_faker.BucketName(), _faker.Key(), new MemoryStream(), options));
 
         _sdk.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_ContentBelowThreshold_SendsOnePutObject()
+    {
+        _sdk.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), CancellationToken.None))
+            .ReturnsAsync(new PutObjectResponse { ETag = "\"one\"" });
+        var options = new S3UploadOptions();
+        options.Transfer.MultipartThreshold = 100;
+
+        var result = await _client.UploadAsync(_faker.BucketName(), _faker.Key(),
+            new MemoryStream(_faker.Random.Bytes(99)), options);
+
+        Assert.Equal("\"one\"", result.ETag);
     }
 
     [Fact]
@@ -296,13 +319,5 @@ public sealed class S3StorageClientUploadsTests
         await _client.UploadAsync(_faker.BucketName(), _faker.Key(), new MemoryStream(), options);
 
         Assert.Equal(10, sent!.TagSet.Count);
-    }
-
-    // A stream like a network body: readable once, no length, no seeking.
-    private sealed class ForwardOnlyStream(byte[] bytes) : MemoryStream(bytes)
-    {
-        public override bool CanSeek => false;
-
-        public override long Length => throw new NotSupportedException();
     }
 }

@@ -9,14 +9,14 @@ namespace Dactro;
 public static class S3BuilderExtensions
 {
     /// <summary>
-    /// The <see cref="AddS3"/> operation registers <see cref="IS3StorageClient"/> and the Amazon S3 client
-    /// <see cref="IAmazonS3"/> as singletons. Clients the application registered before are kept.
+    /// The <see cref="AddS3"/> operation registers <see cref="IS3StorageClient"/>, <see cref="IS3BucketClient"/> and
+    /// the Amazon S3 client <see cref="IAmazonS3"/> as singletons. Clients the application registered before are kept.
     /// </summary>
     /// <remarks>
     /// The Amazon S3 client uses the Region, service URL and retry settings of <see cref="DactroOptions"/>.
     /// Credentials are found the way the AWS SDK finds them. When a service URL is set, such as a local emulator,
     /// requests use path-style addresses, because a local endpoint has no subdomain for each bucket.
-    /// <see cref="IAmazonS3"/> stays available for everything the storage client does not cover.
+    /// <see cref="IAmazonS3"/> stays available for everything the two clients do not cover.
     /// </remarks>
     /// <param name="builder">
     /// The <see cref="DactroBuilder"/> to add the clients to.
@@ -36,6 +36,7 @@ public static class S3BuilderExtensions
             return new AmazonS3Client(config);
         });
         builder.Services.TryAddSingleton<IS3StorageClient, S3StorageClient>();
+        builder.Services.TryAddSingleton<IS3BucketClient, S3BucketClient>();
         return builder;
     }
 }
