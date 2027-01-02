@@ -1,6 +1,5 @@
 using Amazon.Runtime;
 using Amazon.Runtime.CredentialManagement;
-using Amazon.S3;
 
 namespace Dactro.Testing;
 
@@ -40,16 +39,20 @@ public sealed class AwsEmulator
     public Uri ServiceUrl { get; }
 
     /// <summary>Creates an <see cref="HttpClient"/> that trusts the emulator, for calls such as presigned URLs.</summary>
-    public HttpClient CreateHttpClient() => _httpClientFactory.CreateHttpClient(new AmazonS3Config());
+    public HttpClient CreateHttpClient() => _httpClientFactory.CreateHttpClient();
 
-    /// <summary>Creates an AWS SDK S3 client signed with the emulator's keys.</summary>
-    public IAmazonS3 CreateS3Client() =>
-        new AmazonS3Client(_credentials, new AmazonS3Config
-        {
-            ServiceURL = ServiceUrl.AbsoluteUri,
-            AuthenticationRegion = Region,
-            // The emulator takes the bucket in the path, never in the host name.
-            ForcePathStyle = true,
-            HttpClientFactory = _httpClientFactory,
-        });
+    /// <summary>Gets the emulator's keys, which sign every request.</summary>
+    public AWSCredentials Credentials => _credentials;
+
+    /// <summary>
+    /// Points the settings of any AWS SDK client at the emulator, so a client for another service can be created
+    /// with <see cref="Credentials"/>.
+    /// </summary>
+    public TConfig Configure<TConfig>(TConfig config) where TConfig : ClientConfig
+    {
+        config.ServiceURL = ServiceUrl.AbsoluteUri;
+        config.AuthenticationRegion = Region;
+        config.HttpClientFactory = _httpClientFactory;
+        return config;
+    }
 }

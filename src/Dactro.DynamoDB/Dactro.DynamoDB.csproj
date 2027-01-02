@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Dactro registration for the official AWS DynamoDB client.</Description>
+    <Description>Amazon DynamoDB for .NET: items (put, get, update, delete, query, scan, batches that retry unprocessed items, transactions, PartiQL, vector search) and tables (backups, point-in-time recovery, exports, imports, time to live, streaming, tags, policies), with native AWS SDK access kept.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dactro.Core/Dactro.Core.csproj" />

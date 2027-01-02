@@ -76,7 +76,7 @@ With the `Dactro` package, `AddAllAwsServices()` registers every service at once
 | Dactro.Core | `AddDactro(configuration)` | Installed with every service |
 | Dactro | `AddAllAwsServices()` | All the clients below |
 | Dactro.S3 | `AddS3()` | `IS3StorageClient`, `IS3BucketClient`, `IAmazonS3` |
-| Dactro.DynamoDB | `AddDynamoDB()` | `IAmazonDynamoDB` |
+| Dactro.DynamoDB | `AddDynamoDB()` | `IDynamoDBItemClient`, `IDynamoDBTableClient`, `IAmazonDynamoDB` |
 | Dactro.SQS | `AddSQS()` | `IAmazonSQS` |
 | Dactro.SNS | `AddSNS()` | `IAmazonSimpleNotificationService` |
 | Dactro.EventBridge | `AddEventBridge()` | `IAmazonEventBridge` |
@@ -111,6 +111,31 @@ public sealed class DocumentStore(IS3StorageClient storage)
 ```
 
 The [S3 guide](docs/s3.md) covers every operation, its options and the IAM permissions it needs.
+
+### Store items in DynamoDB
+
+`IDynamoDBItemClient` puts, gets, updates and deletes items, with conditions for writes that must not overwrite or must match the version you read. It streams queries and scans page by page, or returns one page and the key to continue from, reads and writes many items in batches that retry what DynamoDB left unprocessed, and runs transactions, PartiQL statements and vector searches. `IDynamoDBTableClient` manages tables, with their time to live, backups, point-in-time recovery, exports, imports, streaming, tags and policies. Items use the AWS SDK's `AttributeValue`, and AWS errors arrive as `AwsServiceException`.
+
+```csharp
+using Amazon.DynamoDBv2.Model;
+using Dactro;
+using Dactro.DynamoDB;
+
+builder.Services.AddDactro(builder.Configuration).AddDynamoDB();
+
+public sealed class OrderStore(IDynamoDBItemClient items)
+{
+    public Task<Dictionary<string, AttributeValue>?> GetAsync(string customerId, string orderId,
+        CancellationToken cancellationToken) =>
+        items.GetAsync("orders", new Dictionary<string, AttributeValue>
+        {
+            ["pk"] = new() { S = $"CUSTOMER#{customerId}" },
+            ["sk"] = new() { S = $"ORDER#{orderId}" },
+        }, cancellationToken: cancellationToken);
+}
+```
+
+The [DynamoDB guide](docs/dynamodb.md) covers every operation, its options and the IAM permissions it needs.
 
 ### Your own AWS client
 

@@ -11,7 +11,7 @@ The full package, Core and ten AWS modules build locally. The table describes se
 | Dactro.Core | Implemented typed configuration, validation and registration |
 | Dactro.S3 | Implemented upload. Next add download, delete, paginated listing and expiring presigned URLs |
 | Dactro | Runtime metapackage that excludes development tools |
-| Dactro.DynamoDB | CRUD, conditional writes, queries, continuation keys and retry of unprocessed batch items |
+| Dactro.DynamoDB | Implemented: the whole DynamoDB API except the legacy global tables operations and `DescribeEndpoints`. Items (CRUD, conditions, queries, scans, batches, transactions, PartiQL, vector search) and tables (time to live, backups, point-in-time recovery, exports, imports, bulk loads, Kinesis streaming, Contributor Insights, tags, resource policies, replica auto scaling) |
 | Dactro.SQS | Send, receive, delete, visibility and partial batch failures |
 | Dactro.SNS | Publish messages and attributes |
 | Dactro.EventBridge | Publish events and expose failed entries individually |
