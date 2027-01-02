@@ -21,6 +21,8 @@ Core binds a required section to a typed options class using the [.NET options p
 
 Dactro.S3 registers the AWS SDK's `IAmazonS3` and two clients on top of it: `IS3StorageClient` for objects and `IS3BucketClient` for buckets and their settings, so neither grows into one type with a hundred methods. This follows the [Azure SDK for .NET guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html), which give each level of a service, such as the account and the container, a client of its own. A client registered before `AddS3()` is kept. Each method checks its arguments against the limits in the Amazon S3 documentation, builds the SDK request with a mapper in `Internal/`, sends it, and maps the response back to a Dactro model. Settings with many options, such as lifecycle or replication rules, use the AWS SDK's own types: wrapping them would copy hundreds of fields without making them simpler, and the AWS documentation would no longer match. Large transfers use the SDK's `TransferUtility`, which uploads and downloads parts in parallel. AWS errors become `AwsServiceException`. Credentials come from the [AWS SDK v4 credential chain](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/creds-assign.html); none are kept in Dactro settings. The [S3 guide](s3.md) lists each operation and its permissions.
 
+Dactro.DynamoDB registers the AWS SDK's `IAmazonDynamoDB` and `IDynamoDBItemClient` on top of it, for items: put, get, update, delete, query and batch writes. Items, keys and expression values use the SDK's `AttributeValue`, because only the SDK's low-level model has condition, update and key condition expressions, and wrapping the type would hide the AWS documentation's examples. Queries stream pages as `IAsyncEnumerable<T>`, or return one page with its `LastEvaluatedKey` so a caller can continue later. Batch writes send unprocessed items again with exponential backoff and full jitter, as the BatchWriteItem reference recommends, as many times as the client's `MaxErrorRetry`, and return what is still left. `GetAsync` returns `null` for a key with no item, and `PutAsync` and `UpdateAsync` keep the SDK's verbs and their create-or-replace behaviour: DynamoDB answers a missing item with an empty response, not an error, and the AWS documentation describes these operations by those names. Tables are not created at run time. The [DynamoDB guide](dynamodb.md) lists each operation and its permissions.
+
 ## Folder layout
 
 One package for each AWS service. Each package has a unit test project, and an integration test project once it talks
@@ -58,7 +60,7 @@ tests/
 
 Integration tests run against [AWS Emulator](https://aws.amazon.com/products/developer-tools/emulator/), the local
 emulator AWS publishes. `./scripts/test.sh` starts one emulator before the run and stops it afterwards, so every test
-shares it. Each test class works in a bucket of its own, so tests never see each other's data. The emulator runs in
+shares it. Each test class works in a bucket or table of its own, so tests never see each other's data. The emulator runs in
 Docker; its image is built once from `scripts/emulator/Dockerfile`, which installs the AWS package only when its
 signature matches the AWS Emulator key. Requests are signed with the emulator's own keys and TLS trusts only its own
 certificate. The emulator does not check IAM policies, so permissions are not tested there.

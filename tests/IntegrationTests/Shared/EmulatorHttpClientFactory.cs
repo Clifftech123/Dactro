@@ -12,7 +12,10 @@ internal sealed class EmulatorHttpClientFactory(string certificateAuthorityFile)
 {
     private readonly X509Certificate2 _authority = X509CertificateLoader.LoadCertificateFromFile(certificateAuthorityFile);
 
-    public override HttpClient CreateHttpClient(IClientConfig clientConfig) =>
+    public override HttpClient CreateHttpClient(IClientConfig clientConfig) => CreateHttpClient();
+
+    /// <summary>Creates an <see cref="HttpClient"/> that trusts only the emulator's certificate authority.</summary>
+    internal HttpClient CreateHttpClient() =>
         new(new SocketsHttpHandler
         {
             SslOptions = new SslClientAuthenticationOptions { RemoteCertificateValidationCallback = IsTrusted },
