@@ -2,9 +2,6 @@ namespace Dactro.DynamoDB;
 
 public sealed partial class DynamoDBItemClient
 {
-    // Used when the SDK client has no config, as a test double may not. The AWS SDK's standard mode makes 3 attempts.
-    private const int DefaultRetries = 2;
-
     /// <inheritdoc />
     public Task<DynamoDBBatchWriteResult> PutManyAsync(string tableName,
         IEnumerable<IDictionary<string, AttributeValue>> items, CancellationToken cancellationToken = default)
@@ -36,35 +33,57 @@ public sealed partial class DynamoDBItemClient
     private async Task<DynamoDBBatchWriteResult> WriteManyAsync(string tableName, List<WriteRequest> requests,
         CancellationToken cancellationToken)
     {
-        var retries = Math.Max(0, _client.Config?.MaxErrorRetry ?? DefaultRetries);
+        var retries = UnprocessedRetry.GetRetries(_client);
         var unprocessed = new List<Dictionary<string, AttributeValue>>();
 
         foreach (var batch in requests.Chunk(DynamoDBArgumentGuard.MaxRequestsPerBatchWrite))
         {
-            List<WriteRequest> pending = [.. batch];
-            for (var attempt = 0; pending.Count > 0; attempt++)
+            var left = await UnprocessedRetry.SendAsync([.. batch], async pending =>
             {
-                cancellationToken.ThrowIfCancellationRequested();
                 var request = BatchWriteItemRequestMapper.ToBatchWriteItemRequest(tableName, pending);
                 var response = await DynamoDBRequestExecutor
                     .ExecuteAsync(() => _client.BatchWriteItemAsync(request, cancellationToken))
                     .ConfigureAwait(false);
-
                 // UnprocessedItems has the same form as the request, so what is left can be sent as it is.
-                pending = response.UnprocessedItems?.Values.SelectMany(left => left).ToList() ?? [];
-                if (pending.Count == 0)
-                    break;
-                if (attempt >= retries)
-                {
-                    unprocessed.AddRange(pending.Select(left => left.GetItemOrKey()));
-                    break;
-                }
-
-                await Task.Delay(BatchWriteBackoff.GetDelay(attempt, Random.Shared), _timeProvider, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+                return response.UnprocessedItems?.Values.SelectMany(requests => requests).ToList() ?? [];
+            }, retries, _timeProvider, cancellationToken).ConfigureAwait(false);
+            unprocessed.AddRange(left.Select(request => request.GetItemOrKey()));
         }
 
         return new DynamoDBBatchWriteResult(unprocessed);
+    }
+
+    /// <inheritdoc />
+    public async Task<DynamoDBBatchGetResult> GetManyAsync(string tableName,
+        IEnumerable<IDictionary<string, AttributeValue>> keys, DynamoDBGetOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        DynamoDBArgumentGuard.TableName(tableName);
+        ArgumentNullException.ThrowIfNull(keys);
+        var all = keys.Select(key =>
+        {
+            DynamoDBArgumentGuard.Key(key, nameof(keys));
+            return key.ToAttributeMap();
+        }).ToList();
+
+        var retries = UnprocessedRetry.GetRetries(_client);
+        var items = new List<Dictionary<string, AttributeValue>>();
+        var unprocessed = new List<Dictionary<string, AttributeValue>>();
+        foreach (var batch in all.Chunk(DynamoDBArgumentGuard.MaxKeysPerBatchGet))
+        {
+            var left = await UnprocessedRetry.SendAsync([.. batch], async pending =>
+            {
+                var request = BatchGetItemRequestMapper.ToBatchGetItemRequest(tableName, pending, options);
+                var response = await DynamoDBRequestExecutor
+                    .ExecuteAsync(() => _client.BatchGetItemAsync(request, cancellationToken))
+                    .ConfigureAwait(false);
+                items.AddRange(response.Responses?.Values.SelectMany(found => found) ?? []);
+                // UnprocessedKeys has the same form as the request, so the keys left can be sent as they are.
+                return response.UnprocessedKeys?.Values.SelectMany(left => left.Keys ?? []).ToList() ?? [];
+            }, retries, _timeProvider, cancellationToken).ConfigureAwait(false);
+            unprocessed.AddRange(left);
+        }
+
+        return new DynamoDBBatchGetResult(items, unprocessed);
     }
 }

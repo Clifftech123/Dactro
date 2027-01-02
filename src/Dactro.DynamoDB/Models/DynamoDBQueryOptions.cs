@@ -51,8 +51,17 @@ public sealed class DynamoDBQueryOptions
     public int? Limit { get; set; }
 
     /// <summary>
-    /// Gets or sets where to continue: the <see cref="DynamoDBQueryPage.LastEvaluatedKey"/> of the page before.
+    /// Gets or sets where to continue: the <see cref="DynamoDBItemPage.LastEvaluatedKey"/> of the page before.
     /// By default the query starts at the beginning.
     /// </summary>
     public Dictionary<string, AttributeValue>? ExclusiveStartKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets which attributes to return: <see cref="Select.ALL_ATTRIBUTES"/> (the default),
+    /// <see cref="Select.ALL_PROJECTED_ATTRIBUTES"/> for an index, <see cref="Select.SPECIFIC_ATTRIBUTES"/> with
+    /// <see cref="ProjectionExpression"/>, or <see cref="Select.COUNT"/> to return no items and only the page's
+    /// <see cref="DynamoDBItemPage.Count"/>. With <see cref="Select.COUNT"/>, use the page method and add up the
+    /// counts: the streaming method has no items to return.
+    /// </summary>
+    public Select? Select { get; set; }
 }

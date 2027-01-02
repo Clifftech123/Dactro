@@ -1,3 +1,4 @@
+using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using Dactro.DynamoDB.IntegrationTests.Infrastructure;
 using Dactro.Testing;
@@ -91,5 +92,16 @@ public sealed class DynamoDBItemClientItemsTests(AwsEmulator emulator) : DynamoD
             Client.GetAsync($"dactro-missing-{Guid.NewGuid():N}", Key("CUSTOMER#1", "ORDER#1")));
 
         Assert.Equal("ResourceNotFoundException", error.ErrorCode);
+    }
+
+    [Fact]
+    public async Task PutAsync_ReturnAllOld_ReturnsTheReplacedItem()
+    {
+        await Client.PutAsync(TableName, Item("CUSTOMER#1", "ORDER#1", "PLACED"));
+
+        var replaced = await Client.PutAsync(TableName, Item("CUSTOMER#1", "ORDER#1", "SHIPPED"),
+            new DynamoDBWriteOptions { ReturnValues = ReturnValue.ALL_OLD });
+
+        Assert.Equal("PLACED", replaced!["status"].S);
     }
 }

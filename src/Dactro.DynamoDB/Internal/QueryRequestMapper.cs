@@ -20,5 +20,6 @@ internal static class QueryRequestMapper
             ConsistentRead = options?.ConsistentRead,
             Limit = options?.Limit,
             ExclusiveStartKey = options?.ExclusiveStartKey.NullIfEmpty(),
+            Select = options?.Select,
         };
 }

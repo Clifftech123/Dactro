@@ -13,7 +13,7 @@ public sealed partial class DynamoDBItemClient
     }
 
     /// <inheritdoc />
-    public async Task<DynamoDBQueryPage> QueryPageAsync(string tableName, string keyConditionExpression,
+    public async Task<DynamoDBItemPage> QueryPageAsync(string tableName, string keyConditionExpression,
         DynamoDBQueryOptions? options = null, CancellationToken cancellationToken = default)
     {
         CheckQuery(tableName, keyConditionExpression, options);
@@ -24,7 +24,8 @@ public sealed partial class DynamoDBItemClient
             .ExecuteAsync(() => _client.QueryAsync(request, cancellationToken))
             .ConfigureAwait(false);
         var next = response.LastEvaluatedKey is { Count: > 0 } key ? key : null;
-        return new DynamoDBQueryPage(response.Items ?? [], next);
+        return new DynamoDBItemPage(response.Items ?? [], next, response.Count ?? 0,
+            response.ScannedCount ?? 0);
     }
 
     private static void CheckQuery(string tableName, string keyConditionExpression, DynamoDBQueryOptions? options)

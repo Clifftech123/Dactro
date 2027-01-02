@@ -15,7 +15,9 @@ internal static class UpdateItemRequestMapper
             ConditionExpression = options?.ConditionExpression,
             ExpressionAttributeNames = options?.ExpressionAttributeNames.NullIfEmpty(),
             ExpressionAttributeValues = options?.ExpressionAttributeValues.NullIfEmpty(),
-            // The item is returned as it is after the update, so a counter or a version needs no second read.
-            ReturnValues = ReturnValue.ALL_NEW,
+            // By default the item is returned as it is after the update, so a counter or a version needs no second
+            // read.
+            ReturnValues = options?.ReturnValues ?? ReturnValue.ALL_NEW,
+            ReturnValuesOnConditionCheckFailure = options?.ReturnValuesOnConditionCheckFailure,
         };
 }

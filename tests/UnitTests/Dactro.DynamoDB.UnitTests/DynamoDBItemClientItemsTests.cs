@@ -355,4 +355,74 @@ public sealed class DynamoDBItemClientItemsTests
 
         _sdk.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task PutAsync_ReturnAllOld_ReturnsTheReplacedItem()
+    {
+        var old = _faker.Item();
+        PutItemRequest? sent = null;
+        _sdk.Setup(s => s.PutItemAsync(It.IsAny<PutItemRequest>(), CancellationToken.None))
+            .Callback((PutItemRequest request, CancellationToken _) => sent = request)
+            .ReturnsAsync(new PutItemResponse { Attributes = old });
+
+        var replaced = await _client.PutAsync(_faker.TableName(), _faker.Item(),
+            new DynamoDBWriteOptions { ReturnValues = ReturnValue.ALL_OLD });
+
+        Assert.Equal(ReturnValue.ALL_OLD, sent!.ReturnValues);
+        Assert.Equal(old, replaced);
+    }
+
+    [Fact]
+    public async Task PutAsync_NoReturnValues_ReturnsNull()
+    {
+        _sdk.Setup(s => s.PutItemAsync(It.IsAny<PutItemRequest>(), CancellationToken.None))
+            .ReturnsAsync(new PutItemResponse());
+
+        Assert.Null(await _client.PutAsync(_faker.TableName(), _faker.Item()));
+    }
+
+    [Fact]
+    public async Task PutAsync_ReturnValuesOnConditionCheckFailure_SendsIt()
+    {
+        PutItemRequest? sent = null;
+        _sdk.Setup(s => s.PutItemAsync(It.IsAny<PutItemRequest>(), CancellationToken.None))
+            .Callback((PutItemRequest request, CancellationToken _) => sent = request)
+            .ReturnsAsync(new PutItemResponse());
+
+        await _client.PutAsync(_faker.TableName(), _faker.Item(), new DynamoDBWriteOptions
+        {
+            ConditionExpression = "attribute_not_exists(pk)",
+            ReturnValuesOnConditionCheckFailure = ReturnValuesOnConditionCheckFailure.ALL_OLD,
+        });
+
+        Assert.Equal(ReturnValuesOnConditionCheckFailure.ALL_OLD, sent!.ReturnValuesOnConditionCheckFailure);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnAllOld_ReturnsTheDeletedItem()
+    {
+        var old = _faker.Item();
+        _sdk.Setup(s => s.DeleteItemAsync(It.Is<DeleteItemRequest>(r => r.ReturnValues == ReturnValue.ALL_OLD),
+                CancellationToken.None))
+            .ReturnsAsync(new DeleteItemResponse { Attributes = old });
+
+        var deleted = await _client.DeleteAsync(_faker.TableName(), _faker.ItemKey(),
+            new DynamoDBWriteOptions { ReturnValues = ReturnValue.ALL_OLD });
+
+        Assert.Equal(old, deleted);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ReturnUpdatedOld_SendsItInsteadOfAllNew()
+    {
+        var before = new Dictionary<string, AttributeValue> { ["status"] = new() { S = "PLACED" } };
+        _sdk.Setup(s => s.UpdateItemAsync(It.Is<UpdateItemRequest>(r => r.ReturnValues == ReturnValue.UPDATED_OLD),
+                CancellationToken.None))
+            .ReturnsAsync(new UpdateItemResponse { Attributes = before });
+
+        var result = await _client.UpdateAsync(_faker.TableName(), _faker.ItemKey(), "SET #s = :s",
+            new DynamoDBWriteOptions { ReturnValues = ReturnValue.UPDATED_OLD });
+
+        Assert.Equal(before, result);
+    }
 }

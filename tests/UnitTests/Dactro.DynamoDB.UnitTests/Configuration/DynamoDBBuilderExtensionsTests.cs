@@ -43,4 +43,31 @@ public sealed class DynamoDBBuilderExtensionsTests
         using var host = builder.Build();
         Assert.Same(items, host.Services.GetRequiredService<IDynamoDBItemClient>());
     }
+
+    [Fact]
+    public void AddDynamoDB_CalledTwice_RegistersOneTableClientOnTheSdkClient()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(null);
+        builder.Services.AddSingleton(Mock.Of<IAmazonDynamoDB>());
+
+        builder.Services.AddDactro(builder.Configuration).AddDynamoDB().AddDynamoDB();
+
+        Assert.Single(builder.Services, d => d.ServiceType == typeof(IDynamoDBTableClient));
+        using var host = builder.Build();
+        Assert.IsType<DynamoDBTableClient>(host.Services.GetRequiredService<IDynamoDBTableClient>());
+    }
+
+    [Fact]
+    public void AddDynamoDB_ApplicationRegisteredTableClient_KeepsApplicationTableClient()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(null);
+        var tables = Mock.Of<IDynamoDBTableClient>();
+        builder.Services.AddSingleton(Mock.Of<IAmazonDynamoDB>());
+        builder.Services.AddSingleton(tables);
+
+        builder.Services.AddDactro(builder.Configuration).AddDynamoDB();
+
+        using var host = builder.Build();
+        Assert.Same(tables, host.Services.GetRequiredService<IDynamoDBTableClient>());
+    }
 }

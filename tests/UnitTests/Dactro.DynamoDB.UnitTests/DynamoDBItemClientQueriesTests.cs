@@ -235,4 +235,20 @@ public sealed class DynamoDBItemClientQueriesTests
 
     private static Dictionary<string, AttributeValue> KeyOf(Dictionary<string, AttributeValue> item) =>
         new() { ["pk"] = item["pk"], ["sk"] = item["sk"] };
+
+    [Fact]
+    public async Task QueryPageAsync_SelectCount_SendsItAndReturnsTheCounts()
+    {
+        QueryRequest? sent = null;
+        _sdk.Setup(s => s.QueryAsync(It.IsAny<QueryRequest>(), CancellationToken.None))
+            .Callback((QueryRequest request, CancellationToken _) => sent = request)
+            .ReturnsAsync(new QueryResponse { Count = 3, ScannedCount = 5 });
+
+        var page = await _client.QueryPageAsync(_faker.TableName(), KeyCondition,
+            new DynamoDBQueryOptions { Select = Select.COUNT });
+
+        Assert.Equal(Select.COUNT, sent!.Select);
+        Assert.Equal(3, page.Count);
+        Assert.Equal(5, page.ScannedCount);
+    }
 }

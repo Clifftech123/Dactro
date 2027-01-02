@@ -3,7 +3,8 @@ namespace Dactro.DynamoDB;
 public sealed partial class DynamoDBItemClient
 {
     /// <inheritdoc />
-    public async Task PutAsync(string tableName, IDictionary<string, AttributeValue> item,
+    public async Task<Dictionary<string, AttributeValue>?> PutAsync(string tableName,
+        IDictionary<string, AttributeValue> item,
         DynamoDBWriteOptions? options = null, CancellationToken cancellationToken = default)
     {
         DynamoDBArgumentGuard.TableName(tableName);
@@ -11,8 +12,10 @@ public sealed partial class DynamoDBItemClient
         cancellationToken.ThrowIfCancellationRequested();
 
         var request = PutItemRequestMapper.ToPutItemRequest(tableName, item, options);
-        await DynamoDBRequestExecutor.ExecuteAsync(() => _client.PutItemAsync(request, cancellationToken))
+        var response = await DynamoDBRequestExecutor
+            .ExecuteAsync(() => _client.PutItemAsync(request, cancellationToken))
             .ConfigureAwait(false);
+        return OldItem(response.Attributes);
     }
 
     /// <inheritdoc />
@@ -51,7 +54,8 @@ public sealed partial class DynamoDBItemClient
     }
 
     /// <inheritdoc />
-    public async Task DeleteAsync(string tableName, IDictionary<string, AttributeValue> key,
+    public async Task<Dictionary<string, AttributeValue>?> DeleteAsync(string tableName,
+        IDictionary<string, AttributeValue> key,
         DynamoDBWriteOptions? options = null, CancellationToken cancellationToken = default)
     {
         DynamoDBArgumentGuard.TableName(tableName);
@@ -60,7 +64,13 @@ public sealed partial class DynamoDBItemClient
 
         // DeleteItem succeeds when no item has the key, so there is no "not found" error to turn into nothing.
         var request = DeleteItemRequestMapper.ToDeleteItemRequest(tableName, key, options);
-        await DynamoDBRequestExecutor.ExecuteAsync(() => _client.DeleteItemAsync(request, cancellationToken))
+        var response = await DynamoDBRequestExecutor
+            .ExecuteAsync(() => _client.DeleteItemAsync(request, cancellationToken))
             .ConfigureAwait(false);
+        return OldItem(response.Attributes);
     }
+
+    // Attributes are set only when ReturnValues asked for them and an item was there.
+    private static Dictionary<string, AttributeValue>? OldItem(Dictionary<string, AttributeValue>? attributes) =>
+        attributes is { Count: > 0 } ? attributes : null;
 }

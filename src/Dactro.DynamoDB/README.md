@@ -1,10 +1,15 @@
 # Dactro.DynamoDB
 
-Amazon DynamoDB items for .NET applications, without building AWS SDK requests yourself.
+The Amazon DynamoDB API for .NET applications, without building AWS SDK requests yourself.
 
 `IDynamoDBItemClient` puts, gets, updates and deletes items, with conditions for writes that must not overwrite or must
-match the version you read. It streams queries page by page, or returns one page and the key to continue from, and it
-writes many items in batches of 25, sending items DynamoDB left unprocessed again after a growing, random wait.
+match the version you read. It streams queries and scans page by page, or returns one page and the key to continue
+from. It reads and writes many items in batches, sending what DynamoDB left unprocessed again after a growing, random
+wait, and it runs transactions, PartiQL statements and vector searches.
+
+`IDynamoDBTableClient` creates, changes and deletes tables, and manages their time to live, backups, point-in-time
+recovery, exports, imports, bulk loads, Kinesis streaming, Contributor Insights, tags, resource policies and replica
+auto scaling.
 
 Items use the AWS SDK's `AttributeValue`, so every DynamoDB data type works and the AWS documentation applies as
 written. AWS errors arrive as `AwsServiceException`.
@@ -21,7 +26,7 @@ dotnet add package Dactro.DynamoDB
 builder.Services.AddDactro(builder.Configuration).AddDynamoDB();
 ```
 
-This registers `IDynamoDBItemClient` and the AWS SDK's `IAmazonDynamoDB`. A client you register first is kept.
+This registers `IDynamoDBItemClient`, `IDynamoDBTableClient` and the AWS SDK's `IAmazonDynamoDB`. A client you register first is kept.
 
 ## Use
 

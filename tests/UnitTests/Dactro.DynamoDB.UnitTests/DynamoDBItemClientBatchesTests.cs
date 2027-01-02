@@ -66,7 +66,7 @@ public sealed class DynamoDBItemClientBatchesTests
         Assert.Equal(items[1..], sent[1]);
         Assert.Empty(result.UnprocessedItems);
         var wait = Assert.Single(_clock.Waits);
-        Assert.InRange(wait, TimeSpan.Zero, TimeSpan.FromMilliseconds(50));
+        Assert.InRange(wait, TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(50));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class DynamoDBItemClientBatchesTests
             Times.Exactly(3));
         Assert.Equal([items[1]], result.UnprocessedItems);
         Assert.Equal(2, _clock.Waits.Count);
-        Assert.InRange(_clock.Waits[1], TimeSpan.Zero, TimeSpan.FromMilliseconds(100));
+        Assert.InRange(_clock.Waits[1], TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(100));
     }
 
     [Fact]
@@ -236,4 +236,146 @@ public sealed class DynamoDBItemClientBatchesTests
     {
         await Assert.ThrowsAsync<ArgumentException>(() => _client.DeleteManyAsync("", [_faker.ItemKey()]));
     }
+
+    [Fact]
+    public async Task GetManyAsync_150Keys_ReadsInBatchesOf100AndReturnsEveryItem()
+    {
+        var table = _faker.TableName();
+        var keys = Enumerable.Range(0, 150).Select(_ => _faker.ItemKey()).ToList();
+        var batches = new List<int>();
+        _sdk.Setup(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None))
+            .ReturnsAsync((BatchGetItemRequest request, CancellationToken _) =>
+            {
+                var asked = request.RequestItems[table].Keys;
+                batches.Add(asked.Count);
+                return new BatchGetItemResponse { Responses = new() { [table] = asked } };
+            });
+
+        var result = await _client.GetManyAsync(table, keys);
+
+        Assert.Equal([100, 50], batches);
+        Assert.Equal(150, result.Items.Count);
+        Assert.Empty(result.UnprocessedKeys);
+        Assert.Empty(_clock.Waits);
+    }
+
+    [Fact]
+    public async Task GetManyAsync_Options_SendsThemOnTheRequest()
+    {
+        var table = _faker.TableName();
+        KeysAndAttributes? sent = null;
+        _sdk.Setup(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None))
+            .Callback((BatchGetItemRequest request, CancellationToken _) => sent = request.RequestItems[table])
+            .ReturnsAsync(new BatchGetItemResponse());
+
+        await _client.GetManyAsync(table, [_faker.ItemKey()], new DynamoDBGetOptions
+        {
+            ConsistentRead = true,
+            ProjectionExpression = "pk, #views",
+            ExpressionAttributeNames = new Dictionary<string, string> { ["#views"] = "views" },
+        });
+
+        Assert.NotNull(sent);
+        Assert.True(sent.ConsistentRead);
+        Assert.Equal("pk, #views", sent.ProjectionExpression);
+        Assert.Equal("views", sent.ExpressionAttributeNames["#views"]);
+    }
+
+    [Fact]
+    public async Task GetManyAsync_SomeKeysUnprocessed_ReadsOnlyThoseAgainAfterAWait()
+    {
+        var table = _faker.TableName();
+        var keys = Enumerable.Range(0, 3).Select(_ => _faker.ItemKey()).ToList();
+        var asked = new List<List<Dictionary<string, AttributeValue>>>();
+        _sdk.Setup(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None))
+            .ReturnsAsync((BatchGetItemRequest request, CancellationToken _) =>
+            {
+                var batch = request.RequestItems[table].Keys;
+                asked.Add(batch);
+                return asked.Count == 1
+                    ? new BatchGetItemResponse
+                    {
+                        Responses = new() { [table] = batch.Take(1).ToList() },
+                        UnprocessedKeys = new() { [table] = new KeysAndAttributes { Keys = batch.Skip(1).ToList() } },
+                    }
+                    : new BatchGetItemResponse { Responses = new() { [table] = batch } };
+            });
+
+        var result = await _client.GetManyAsync(table, keys);
+
+        Assert.Equal(keys[1..], asked[1]);
+        Assert.Equal(3, result.Items.Count);
+        Assert.Empty(result.UnprocessedKeys);
+        Assert.InRange(Assert.Single(_clock.Waits), TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(50));
+    }
+
+    [Fact]
+    public async Task GetManyAsync_StillUnprocessedAfterEveryRetry_ReturnsThem()
+    {
+        var table = _faker.TableName();
+        var keys = Enumerable.Range(0, 2).Select(_ => _faker.ItemKey()).ToList();
+        _sdk.Setup(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None))
+            .ReturnsAsync((BatchGetItemRequest request, CancellationToken _) => new BatchGetItemResponse
+            {
+                UnprocessedKeys = new()
+                {
+                    [table] = new KeysAndAttributes { Keys = request.RequestItems[table].Keys.TakeLast(1).ToList() },
+                },
+            });
+
+        var result = await _client.GetManyAsync(table, keys);
+
+        Assert.Equal([keys[1]], result.UnprocessedKeys);
+        Assert.Equal(2, _clock.Waits.Count);
+        _sdk.Verify(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None),
+            Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task GetManyAsync_ServiceFails_ThrowsAwsServiceException()
+    {
+        _sdk.Setup(s => s.BatchGetItemAsync(It.IsAny<BatchGetItemRequest>(), CancellationToken.None))
+            .ThrowsAsync(new AmazonDynamoDBException("Provided list of item keys contains duplicates")
+            {
+                StatusCode = System.Net.HttpStatusCode.BadRequest,
+                ErrorCode = "ValidationException",
+            });
+
+        var error = await Assert.ThrowsAsync<AwsServiceException>(() =>
+            _client.GetManyAsync(_faker.TableName(), [_faker.ItemKey()]));
+
+        Assert.Equal("ValidationException", error.ErrorCode);
+    }
+
+    [Fact]
+    public async Task GetManyAsync_Cancelled_SendsNothing()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _client.GetManyAsync(_faker.TableName(), [_faker.ItemKey()], cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
+    public async Task GetManyAsync_NoKeys_SendsNothing()
+    {
+        var result = await _client.GetManyAsync(_faker.TableName(), []);
+
+        Assert.Empty(result.Items);
+        Assert.Empty(result.UnprocessedKeys);
+    }
+
+    [Fact]
+    public async Task GetManyAsync_KeyWithThreeAttributes_ThrowsArgumentException()
+    {
+        var key = _faker.ItemKey();
+        key["extra"] = new AttributeValue { S = "x" };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _client.GetManyAsync(_faker.TableName(), [key]));
+    }
+
+    [Fact]
+    public async Task GetManyAsync_NullKeys_ThrowsArgumentNullException() =>
+        await Assert.ThrowsAsync<ArgumentNullException>(() => _client.GetManyAsync(_faker.TableName(), null!));
 }

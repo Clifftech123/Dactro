@@ -14,5 +14,7 @@ internal static class PutItemRequestMapper
             ConditionExpression = options?.ConditionExpression,
             ExpressionAttributeNames = options?.ExpressionAttributeNames.NullIfEmpty(),
             ExpressionAttributeValues = options?.ExpressionAttributeValues.NullIfEmpty(),
+            ReturnValues = options?.ReturnValues,
+            ReturnValuesOnConditionCheckFailure = options?.ReturnValuesOnConditionCheckFailure,
         };
 }
