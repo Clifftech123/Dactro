@@ -19,4 +19,4 @@ dotnet run --project samples/S3Upload -c Release --no-build
 dotnet pack -c Release --no-build -o artifacts
 ```
 
-Unit tests and the samples use a mock SDK client. Integration tests run against [AWS Emulator](https://aws.amazon.com/products/developer-tools/emulator/) on your machine, which `./scripts/test.sh` starts and stops. No AWS account is used. Review transitive packages with `dotnet list package --vulnerable --include-transitive`. Include updated lockfiles and notices with dependency changes. Contributions use the MIT license.
+Unit tests and the samples use a mock SDK client. Integration tests run against [AWS Emulator](https://aws.amazon.com/products/developer-tools/emulator/) on your machine, which `./scripts/test.sh` starts and stops. No AWS account is used. Review transitive packages with `dotnet list package --vulnerable --include-transitive`. Include updated lockfiles with dependency changes. Contributions use the MIT license.
